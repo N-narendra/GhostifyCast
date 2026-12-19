@@ -571,6 +571,31 @@ th { color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform
   border-radius: 10px; background: var(--surface-subtle);
   border: 1px solid var(--border);
 }
+.confirm-head {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+}
+.confirm-icon {
+  width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+  display: grid; place-items: center;
+}
+.confirm-icon.danger {
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+}
+.confirm-file {
+  padding: 9px 12px; border-radius: 10px; margin-bottom: 10px;
+  background: var(--surface-subtle); border: 1px solid var(--border);
+  font-size: 12.5px; font-weight: 600; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.primary-pill.danger-pill {
+  background: var(--danger); color: #fff; border-color: var(--danger);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.28);
+}
+.primary-pill.danger-pill:hover {
+  filter: brightness(1.08);
+}
 
 .console-box {
   margin: 10px 0 0; padding: 10px 12px; border-radius: 10px;

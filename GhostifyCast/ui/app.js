@@ -814,6 +814,35 @@
   $("btnScanDrivers").addEventListener("click", scanDrivers);
 
   // ---- Captures ----
+  function showDeleteConfirm(name) {
+    return new Promise((resolve) => {
+      const modal = $("capDeleteModal");
+      const btnCancel = $("btnCapDeleteCancel");
+      const btnConfirm = $("btnCapDeleteConfirm");
+      if (!modal || !btnCancel || !btnConfirm) { resolve(true); return; }
+      $("capDeleteFileName").textContent = name;
+      modal.classList.add("open");
+
+      const done = (val) => {
+        modal.classList.remove("open");
+        btnCancel.removeEventListener("click", onCancel);
+        btnConfirm.removeEventListener("click", onConfirm);
+        modal.removeEventListener("click", onBackdrop);
+        document.removeEventListener("keydown", onKey);
+        resolve(val);
+      };
+      const onCancel = () => done(false);
+      const onConfirm = () => done(true);
+      const onBackdrop = (e) => { if (e.target === modal) done(false); };
+      const onKey = (e) => { if (e.key === "Escape") done(false); };
+
+      btnCancel.addEventListener("click", onCancel);
+      btnConfirm.addEventListener("click", onConfirm);
+      modal.addEventListener("click", onBackdrop);
+      document.addEventListener("keydown", onKey);
+    });
+  }
+
   async function refreshCaptures() {
     const data = await api("/api/captures");
     $("capturesFolderText").textContent = data.folder;
@@ -885,7 +914,8 @@
           $("btnCapPropsReveal").onclick = () => api("/api/captures/share", { method: "POST", body: JSON.stringify({ name: res.name }) });
           $("capPropsModal").classList.add("open");
         } else if (act === "delete") {
-          if (!confirm(`Delete "${name}" permanently?`)) return;
+          const ok = await showDeleteConfirm(name);
+          if (!ok) return;
           const res = await api("/api/captures/delete", { method: "POST", body: JSON.stringify({ name }) });
           if (res.ok) {
             toast(`Deleted ${name}`);

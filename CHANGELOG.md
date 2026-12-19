@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.3.9] — 2026-12-19
+### Improved
+- **In-App Delete Confirmation Modal:** Replaced the native browser `127.0.0.1:53542 says` confirm dialog when deleting captures with a themed in-app modal featuring a trash icon badge, filename preview, `Escape`/backdrop dismiss, and a red `Delete` action button.
+
 ## [1.3.8] — 2026-12-19
 ### Fixed
 - **Self-Update Killing Itself (`Failed to fetch`):** Removed `/T` (kill process tree) from `taskkill.exe` in `GhostifyCast-Setup.iss` — previously, when GhostifyCast launched the updater as a child process, `taskkill /F /T /IM ghostifycast.exe` terminated the installer itself along with the app before the HTTP response completed.

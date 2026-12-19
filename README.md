@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.3.8.exe"><strong>⬇ Download Windows Installer (Setup v1.3.8)</strong></a>
+  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.3.9.exe"><strong>⬇ Download Windows Installer (Setup v1.3.9)</strong></a>
   &nbsp;&nbsp;•&nbsp;&nbsp;
   <a href="https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.1-debug.apk"><strong>⬇ Download Android APK (v1.3.1)</strong></a>
 </p>
@@ -47,7 +47,7 @@
 ## Quick Start
 
 ### Windows (Recommended)
-1. Download & run **[GhostifyCast-Setup-v1.3.8.exe](https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.3.8.exe)**.
+1. Download & run **[GhostifyCast-Setup-v1.3.9.exe](https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.3.9.exe)**.
 2. Accept the **Terms of Use & Privacy Policy**, review **Open-Source Notices**, and finish setup (creates a Desktop icon automatically).
 3. Launch **GhostifyCast** — the built-in Setup Wizard checks your drivers and guides you through connecting.
 
