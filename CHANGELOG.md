@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.4.4] — 2026-12-19
+### Fixed
+- **Virtual Camera `0 fps` / Green Screen Fix:** Removed `-fflags nobuffer -flags low_delay` and the `fps=` filter from the raw H.264 FFmpeg pipe (which caused FFmpeg to emit `0` RGBA frames), replaced with `-probesize 65536 -analyzeduration 100000`, and prevented seeding the initial keyframe twice on decoder spawn.
+
 ## [1.4.3] — 2026-12-19
 ### Fixed
 - **Virtual Camera Green/Diagonal Output:** Added the missing 8th field (`timeout: i32 = 1000`) to `SharedMemHeader` (32 bytes total, matching `UnityCaptureFilter64.dll` byte-for-byte) so OBS/Discord receive clean, unshifted frames.

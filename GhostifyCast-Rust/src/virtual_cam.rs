@@ -217,8 +217,7 @@ fn build_filter_graph(cfg: &VCamConfig) -> String {
         chain.push(format!("eq=brightness={br:.2}:contrast={:.2}", cfg.contrast));
     }
 
-    // 7. FPS pacing + UnityCapture expects bottom-up RGBA pixels
-    chain.push(format!("fps={}", cfg.fps));
+    // 7. UnityCapture expects bottom-up RGBA pixels (skip fps filter on raw H.264 pipe!)
     chain.push("setsar=1,vflip".to_string());
     chain.join(",")
 }
@@ -542,12 +541,12 @@ impl VirtualCam {
                 "-y",
                 "-loglevel",
                 "error",
-                "-fflags",
-                "nobuffer",
-                "-flags",
-                "low_delay",
                 "-f",
                 "h264",
+                "-probesize",
+                "65536",
+                "-analyzeduration",
+                "100000",
                 "-i",
                 "pipe:0",
                 "-vf",
@@ -647,15 +646,19 @@ impl VirtualCam {
                 Some(pipe) => pipe.width != cfg.width || pipe.height != cfg.height,
             }
         };
+        let mut seeded = false;
         if self.need_restart.swap(false, Ordering::Relaxed) || need_cfg_restart {
             if let Err(e) = self.respawn_decoder() {
                 *self.last_error.lock().unwrap() = Some(e);
                 return;
             }
+            seeded = is_key;
         }
-        if let Some(ref mut d) = *self.decoder.lock().unwrap() {
-            if d.stdin.write_all(chunk).is_err() {
-                self.need_restart.store(true, Ordering::Relaxed);
+        if !seeded {
+            if let Some(ref mut d) = *self.decoder.lock().unwrap() {
+                if d.stdin.write_all(chunk).is_err() {
+                    self.need_restart.store(true, Ordering::Relaxed);
+                }
             }
         }
     }

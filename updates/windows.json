@@ -1,6 +1,6 @@
 {
-  "version": "1.4.3",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.3.exe",
+  "version": "1.4.4",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.4.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Fixed Virtual Camera green garbled output (missing 4-byte timeout field in UnityCapture SharedMemHeader) and stabilized Wi-Fi audio jitter buffer to stop mute/unmute desync."
+  "notes": "Fixed Virtual Camera outputting 0 frames in FFmpeg (removed incompatible -fflags nobuffer & fps filter on raw H.264 pipe, prevented double keyframe seed)."
 }
