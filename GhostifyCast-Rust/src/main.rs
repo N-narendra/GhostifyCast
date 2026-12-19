@@ -1,3 +1,4 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 //! GhostifyCast — Ultra-low-latency native Rust Windows casting studio.
 //!
 //! Serves the existing GhostifyCast/ui/ web studio over 127.0.0.1:53542 with:
@@ -1548,10 +1549,17 @@ async fn main() {
         .with_state(state.clone());
 
     let addr: SocketAddr = format!("127.0.0.1:{DEFAULT_HTTP_PORT}").parse().unwrap();
-    let listener = tokio::net::TcpListener::bind(addr)
-        .await
-        .expect("Failed to bind 127.0.0.1:53542 — close any other running GhostifyCast instance first.");
     let url = format!("http://127.0.0.1:{DEFAULT_HTTP_PORT}/");
+    let listener = match tokio::net::TcpListener::bind(addr).await {
+        Ok(l) => l,
+        Err(_) => {
+            // Single-instance: GhostifyCast is already running on 53542 — just open/focus the UI window cleanly!
+            if !std::env::args().any(|a| a == "--headless") {
+                open_app_window(&url);
+            }
+            return;
+        }
+    };
     println!("GhostifyCast Rust v{APP_VERSION} running at {url}");
     state.log(format!("GhostifyCast Rust v{APP_VERSION} ready on {url}"), "info");
 
