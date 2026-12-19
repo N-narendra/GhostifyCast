@@ -1,0 +1,50 @@
+# Changelog
+
+All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
+
+## [1.2.7] — 2026-12-19
+### Added
+- **Native Rust Windows Backend (`GhostifyCast-Rust/`):** Standalone Windows executable using only `~11.6 MB` RAM and `0.0%` idle CPU (`tokio`, `axum`, `rusb` with vendored `libusb`, `rustls`).
+- **One-Click Windows Installer (`GhostifyCast-Setup-v1.2.7.exe`, `~12.3 MB`):** Installs cleanly with Desktop & Start Menu icons, **Terms of Use & Privacy Policy consent**, **Open-Source Notices**, and clean uninstaller.
+- **Live GitHub Auto-Updates:** Background update checks powered by `updates/windows.json` and `updates/android.json` with automatic popups on both Windows and Android.
+- **Live Per-App Telemetry:** Real-time **GhostifyCast CPU %**, **RAM MB**, **FPS** (1-decimal), **latency (ms)**, and **Android device temperature & battery %**.
+- **Auto Hardware Detection:** Detects CPU architecture, GPU decoder (`NVIDIA NVDEC`, `AMD AMF`, `Intel Quick Sync`, or software fallback), system RAM, and recommends a quality preset.
+
+### Fixed
+- **Zero Flashing CMD Windows:** Added `hidden_cmd()` (`CREATE_NO_WINDOW`) for all background subprocesses (`ffmpeg`, `reg`, `powershell`, `adb`, `scrcpy`).
+- **Single-Instance Launch:** Launching GhostifyCast when already running now opens/focuses the UI window instead of exiting on port conflict.
+- **Clean Uninstall & Reinstall:** Removed leftover `{app}` folder, `settings.json`, and `captures/` on uninstall, and disabled the *"Folder Exists"* reinstall prompt (`DirExistsWarning=no`).
+- **Wi-Fi & USB Startup Glitch:** Prevented premature `cachedPps` clearing and mid-GOP P-frame drops on Wi-Fi TCP bursts.
+
+## [1.2.6] — 2026-12-19
+### Added
+- Terms of Use, Privacy Policy, and first-launch user consent flow in both Windows Setup Wizard and Android Companion APK.
+
+## [1.2.5] — 2026-12-19
+### Added
+- Remote Wi-Fi start prompt (UDP `53544`) from Windows to Android.
+- Startup keyframe sync burst for sharper first-second video.
+
+## [1.2.4] — 2026-12-18
+### Added
+- 1-click **Stay Awake** toolbar control keeping both Windows PC and Android phone awake during casting.
+
+## [1.2.3] — 2026-12-18
+### Added
+- Color-coded live connection status pill (`Live`, `Connecting`, `Paused`, `Disconnected`) and 6 s PC heartbeat watchdog in the Android APK.
+
+## [1.2.2] — 2026-12-18
+### Fixed
+- Ignored portrait lockscreen rotation events while locked and added clean unlock orientation recovery.
+
+## [1.2.0] — 2026-12-18
+### Added
+- Live Android battery temperature, level %, and charging status telemetry (`MSG_DEVICE_TEMP`).
+
+## [1.1.0] — 2026-12-18
+### Added
+- Simplified Android Companion UI with built-in online/LAN APK self-updater (`ApkFileProvider` + `Updater`).
+
+## [1.0.0] — 2026-12-18
+### Added
+- Initial GhostifyCast release with USB No-Debug (AOA), Wi-Fi Cast, bundled `scrcpy v5.1`, Screenshot, MP4 + AAC Recording, and Virtual Camera support.

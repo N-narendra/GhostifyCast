@@ -70,6 +70,7 @@ cargo build --release
 ```
 
 ## Terms, Privacy & Open-Source Credits
+- **[Changelog](CHANGELOG.md)**
 - **[Terms of Use, Privacy Policy & User Consent](docs/TERMS_AND_PRIVACY.txt)**
 - **[Open-Source Software Notices & Credits](docs/OPEN_SOURCE_NOTICES.txt)**
 
