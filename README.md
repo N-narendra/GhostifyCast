@@ -27,7 +27,7 @@
 ---
 
 ## Key Features
-- **Native Rust Engine (`GhostifyCast-Rust/`):** Standalone `~5.2 MB` executable using only **`~11.6 MB` RAM** and **`0.0%` idle CPU** (`tokio`, `axum`, `rusb` with vendored `libusb`, `rustls`).
+- **Native Rust Engine (`GhostifyCast-Rust/`):** Lightweight `~12.3 MB` full Windows installer (`Setup.exe`) using only **`~11.6 MB` RAM** and **`0.0%` idle CPU** (`tokio`, `axum`, `rusb` with vendored `libusb`, `rustls`).
 - **One-Click Windows Installer (`Setup.exe`):** Installs GhostifyCast cleanly with **Desktop & Start Menu shortcuts**, **Terms & Privacy consent**, **Open-Source Notices**, and Add/Remove Programs uninstaller.
 - **USB No-Debug (AOA) & Wi-Fi Cast:** Plug in and mirror without enabling USB Debugging, or cast wirelessly over your local Wi-Fi network with auto-discovery and remote start prompt.
 - **Tiny Android Companion APK (`~164 KB`):** Zero external dependencies, live connection status badge, `Stay Awake`, device temperature & battery telemetry, and Terms & Privacy consent.
