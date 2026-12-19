@@ -13,6 +13,7 @@
 mod protocol;
 mod recorder;
 mod usb_aoa;
+mod virtual_cam;
 mod wifi_server;
 
 use std::fs;
@@ -43,6 +44,7 @@ use crate::protocol::{
 };
 use crate::recorder::Recorder;
 use crate::usb_aoa::{AoaEvent, UsbAoaManager};
+use crate::virtual_cam::VirtualCam;
 use crate::wifi_server::{
     broadcast_wifi_prompt, get_local_ips, run_tcp_server, run_udp_discovery, WifiConfig, WifiHub,
 };
@@ -140,6 +142,7 @@ struct AppState {
     wifi_hub: Arc<WifiHub>,
     wifi_cfg: Arc<Mutex<WifiConfig>>,
     recorder: Arc<Recorder>,
+    vcam: Arc<VirtualCam>,
     ws_text_tx: broadcast::Sender<String>,
     ws_bin_tx: broadcast::Sender<Bytes>,
     pending_update: std::sync::Mutex<Option<Value>>,
@@ -261,6 +264,7 @@ impl AppState {
                     s.width = w;
                     s.height = h;
                 }
+                self.vcam.set_src_size(w as u32, h as u32);
                 self.log(format!("Stream resolution: {w}x{h}"), "info");
                 self.broadcast_state("telemetry");
             }
@@ -298,6 +302,7 @@ impl AppState {
                 if recording {
                     self.recorder.push_video(&payload, has_key);
                 }
+                self.vcam.push_h264(&payload, has_key);
 
                 let now = Instant::now();
                 let mut emit = false;
@@ -1350,21 +1355,53 @@ async fn api_open_folder(State(st): State<Arc<AppState>>, body: Option<Json<Valu
     Json(json!({ "ok": true, "path": path.to_string_lossy() }))
 }
 
-async fn api_vcam_status() -> Json<Value> {
+async fn api_vcam_status(State(st): State<Arc<AppState>>) -> Json<Value> {
     let gcam = vcam_registered_name();
+    if let Some(ref name) = gcam {
+        st.vcam.set_device_name(name.clone());
+    }
     Json(json!({
         "ok": true,
-        "vcam": {
-            "available": false,
-            "ghostify_cam_installed": gcam.is_some(),
-            "device": gcam.unwrap_or_else(|| "OBS Virtual Camera".to_string()),
-            "running": false,
-            "send_fps": 0,
-            "frames_sent": 0,
-            "source_size": "—",
-            "config": { "width": 1280, "height": 720, "fps": 30, "backend": "auto", "fit": "fit", "aspect": "auto", "bg_mode": "black", "zoom": 100, "crop_top": 0, "crop_bottom": 0, "crop_left": 0, "crop_right": 0, "mirror_h": false, "flip_v": false, "rotation": 0, "paused": false, "brightness": 0, "contrast": 1.0 }
-        }
+        "vcam": st.vcam.status_json(gcam.is_some()),
     }))
+}
+
+async fn api_vcam_start(State(st): State<Arc<AppState>>, body: Option<Json<Value>>) -> Json<Value> {
+    let gcam = vcam_registered_name();
+    if let Some(ref name) = gcam {
+        st.vcam.set_device_name(name.clone());
+    }
+    let patch = body.as_ref().map(|b| &b.0);
+    match st.vcam.start(patch) {
+        Ok(()) => {
+            let status = st.vcam.status_json(gcam.is_some());
+            st.log("Virtual Camera started (native Rust -> UnityCapture).", "info");
+            Json(json!({ "ok": true, "vcam": status }))
+        }
+        Err(e) => {
+            st.log(format!("Virtual Camera error: {e}"), "error");
+            Json(json!({ "ok": false, "error": e, "vcam": st.vcam.status_json(gcam.is_some()) }))
+        }
+    }
+}
+
+async fn api_vcam_stop(State(st): State<Arc<AppState>>) -> Json<Value> {
+    st.vcam.stop();
+    st.log("Virtual Camera stopped.", "info");
+    let gcam = vcam_registered_name();
+    Json(json!({ "ok": true, "vcam": st.vcam.status_json(gcam.is_some()) }))
+}
+
+async fn api_vcam_config(State(st): State<Arc<AppState>>, Json(body): Json<Value>) -> Json<Value> {
+    st.vcam.update_config(&body);
+    let gcam = vcam_registered_name();
+    Json(json!({ "ok": true, "vcam": st.vcam.status_json(gcam.is_some()) }))
+}
+
+async fn api_vcam_resync(State(st): State<Arc<AppState>>) -> Json<Value> {
+    st.vcam.resync();
+    let gcam = vcam_registered_name();
+    Json(json!({ "ok": true, "vcam": st.vcam.status_json(gcam.is_some()) }))
 }
 
 async fn api_vcam_install(State(st): State<Arc<AppState>>) -> Json<Value> {
@@ -1585,6 +1622,7 @@ async fn main() {
         wifi_hub: Arc::new(WifiHub::default()),
         wifi_cfg: wifi_cfg.clone(),
         recorder: Arc::new(Recorder::new()),
+        vcam: Arc::new(VirtualCam::new()),
         ws_text_tx,
         ws_bin_tx,
         pending_update: std::sync::Mutex::new(None),
@@ -1715,10 +1753,10 @@ async fn main() {
         .route("/api/app/update/install", post(api_app_update_install))
         .route("/api/open_folder", post(api_open_folder))
         .route("/api/vcam/status", get(api_vcam_status))
-        .route("/api/vcam/start", post(api_ok))
-        .route("/api/vcam/stop", post(api_ok))
-        .route("/api/vcam/config", post(api_ok))
-        .route("/api/vcam/resync", post(api_ok))
+        .route("/api/vcam/start", post(api_vcam_start))
+        .route("/api/vcam/stop", post(api_vcam_stop))
+        .route("/api/vcam/config", post(api_vcam_config))
+        .route("/api/vcam/resync", post(api_vcam_resync))
         .route("/api/vcam/install", post(api_vcam_install))
         .route("/api/drivers", get(api_drivers))
         .route("/api/adb/devices", get(api_adb_devices))

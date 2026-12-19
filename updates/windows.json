@@ -1,6 +1,6 @@
 {
-  "version": "1.3.10",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.3.10.exe",
+  "version": "1.4.0",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.0.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Automatically closes the old app window when installing an update so only the newly updated window opens."
+  "notes": "Native Rust Virtual Camera engine! Streams live USB AOA & Wi-Fi H.264 directly to GhostifyCast Virtual Camera (OBS, Discord, Zoom, Meet) with live controls."
 }

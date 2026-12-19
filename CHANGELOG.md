@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.4.0] — 2026-12-19
+### Added
+- **Native Rust Virtual Camera (`src/virtual_cam.rs`):** Replaced the stubbed `/api/vcam/*` endpoints with a full native Rust → UnityCapture shared-memory pipeline (`UnityCapture_Data0` / `UnityCapture_Mutx0` / `UnityCapture_Sent0`). Streams live USB No-Debug AOA and Wi-Fi H.264 directly into **`GhostifyCast Virtual Camera`** for OBS Studio, Discord, Zoom, and Google Meet — zero Python required!
+- **Full Live Controls:** Supports resolution (`720p`/`1080p`), frame rate (`30`/`60 FPS`), aspect override, fit/fill/stretch, background fill (`black`/`green`/`navy`), flip/mirror, rotation (`0/90/180/270`), crop, brightness/contrast, freeze frame, and instant Re-Sync.
+
 ## [1.3.10] — 2026-12-19
 ### Fixed
 - **Auto-Close Old Window on Update:** After starting an in-app update, the old GhostifyCast window now closes automatically so only the single newly updated window stays open.
