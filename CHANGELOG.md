@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.3.5] — 2026-12-19
+### Fixed
+- **In-App Auto-Update Hang (`adb.exe` Lock):** Fixed silent updates getting stuck in Windows RestartManager when the bundled `adb.exe` server was still running. `InitializeSetup()` now cleanly terminates `ghostifycast.exe`, `scrcpy.exe`, and `adb.exe` before replacing files.
+- **Bundled Android APK:** Updated the Windows installer to bundle **Android Companion `v1.3.1`** (Mic/Internal Audio Mixer & Update Progress Bar).
+
 ## [Android 1.3.1] — 2026-12-19
 ### Added
 - **Mic / Internal Audio Mixer:** Tap the **Audio** chip in the Android companion app to choose **Internal Audio**, **Microphone**, or **Both** (real-time PCM mix with clipping guard), complete with live independent volume sliders (`0–100%`). Long-press to quickly mute/unmute.

@@ -1,6 +1,6 @@
 ; GhostifyCast Windows Installer Script (Inno Setup 6)
 #define MyAppName "GhostifyCast"
-#define MyAppVersion "1.3.4"
+#define MyAppVersion "1.3.5"
 #define MyAppPublisher "GhostifyCast"
 #define MyAppURL "https://github.com/N-narendra/GhostifyCast"
 #define MyAppExeName "ghostifycast.exe"
@@ -45,7 +45,7 @@ Source: "GhostifyCast\ui\*"; DestDir: "{app}\ui"; Flags: ignoreversion recursesu
 Source: "GhostifyCast\tools\*"; DestDir: "{app}\tools"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "GhostifyCast\Install GhostifyCast Camera.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "GhostifyCast\Uninstall GhostifyCast Camera.bat"; DestDir: "{app}"; Flags: ignoreversion
-Source: "GhostifyCast-v1.3.0-debug.apk"; DestDir: "{app}"; Flags: ignoreversion
+Source: "GhostifyCast-v1.3.1-debug.apk"; DestDir: "{app}"; Flags: ignoreversion
 Source: "docs\TERMS_AND_PRIVACY.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "docs\OPEN_SOURCE_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
@@ -63,7 +63,9 @@ var
   ResultCode: Integer;
 begin
   Exec('taskkill.exe', '/F /T /IM {#MyAppExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Sleep(400);
+  Exec('taskkill.exe', '/F /T /IM scrcpy.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('taskkill.exe', '/F /T /IM adb.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(500);
   Result := True;
 end;
 
