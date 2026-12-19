@@ -9,10 +9,12 @@
   let rotation = 0;
   let pinned = false;
   let audioCtx = null;
+  let audioGain = null;
   let nextAudioTime = 0;
   let selectedMode = "aoa";
   let selfTestActive = false;
-  let audioMuted = false;
+  let audioVolume = Math.max(0, Math.min(100, Number(localStorage.getItem("gc_audio_vol") ?? 100)));
+  let audioMuted = localStorage.getItem("gc_audio_muted") === "1";
   let pendingFrame = null;
   let rafScheduled = false;
   let snapshotWaiter = null;
@@ -188,15 +190,53 @@
     await winApi()?.set_on_top(pinned);
     toast(pinned ? "Window pinned on top" : "Window unpinned");
   });
-  $("btnMute").addEventListener("click", () => {
-    audioMuted = !audioMuted;
-    $("btnMute").classList.toggle("active", audioMuted);
-    $("muteLabel").textContent = audioMuted ? "Muted" : "Audio";
-    if (audioMuted && audioCtx) {
-      nextAudioTime = audioCtx.currentTime;
+  function applyAudioGain() {
+    const target = audioMuted ? 0 : (audioVolume / 100);
+    if (audioGain && audioCtx) {
+      try {
+        audioGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.015);
+      } catch {
+        audioGain.gain.value = target;
+      }
     }
-    toast(audioMuted ? "Phone audio muted" : "Phone audio unmuted");
-  });
+    const pctText = audioMuted ? "0%" : `${audioVolume}%`;
+    const btnMute = $("btnMute");
+    if (btnMute) btnMute.classList.toggle("active", audioMuted);
+    if ($("muteLabel")) $("muteLabel").textContent = audioMuted ? "Muted" : "Audio";
+    if ($("muteIcon")) {
+      $("muteIcon").innerHTML = audioMuted
+        ? `<path d="M11 5 6 9H2v6h4l5 4V5z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>`
+        : `<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>`;
+    }
+    if ($("audioVolSlider")) $("audioVolSlider").value = String(audioMuted ? 0 : audioVolume);
+    if ($("audioVolLabel")) $("audioVolLabel").textContent = pctText;
+    if ($("vcamVolSlider")) $("vcamVolSlider").value = String(audioMuted ? 0 : audioVolume);
+    if ($("vcamVolLabel")) $("vcamVolLabel").textContent = pctText;
+    if ($("btnVcamMute")) {
+      $("btnVcamMute").textContent = audioMuted ? "Unmute Audio" : "Mute Audio";
+      $("btnVcamMute").classList.toggle("danger", audioMuted);
+    }
+  }
+  function setAudioVolume(val) {
+    audioVolume = Math.max(0, Math.min(100, Math.round(Number(val))));
+    audioMuted = audioVolume === 0;
+    localStorage.setItem("gc_audio_vol", String(audioVolume));
+    localStorage.setItem("gc_audio_muted", audioMuted ? "1" : "0");
+    applyAudioGain();
+  }
+  function toggleAudioMute() {
+    audioMuted = !audioMuted;
+    if (!audioMuted && audioVolume === 0) audioVolume = 100;
+    localStorage.setItem("gc_audio_vol", String(audioVolume));
+    localStorage.setItem("gc_audio_muted", audioMuted ? "1" : "0");
+    applyAudioGain();
+    toast(audioMuted ? "Phone audio muted" : `Phone audio ${audioVolume}%`);
+  }
+  $("btnMute").addEventListener("click", toggleAudioMute);
+  $("btnVcamMute")?.addEventListener("click", toggleAudioMute);
+  $("audioVolSlider")?.addEventListener("input", (e) => setAudioVolume(e.target.value));
+  $("vcamVolSlider")?.addEventListener("input", (e) => setAudioVolume(e.target.value));
+  applyAudioGain();
   let stayAwakeOn = true;
   function renderStayAwake(on) {
     stayAwakeOn = Boolean(on);
@@ -1207,14 +1247,17 @@
 
   // ---- Audio (Smooth Jitter-Buffered Web Audio API — eliminates crackling & breaks) ----
   function playPcm(bytes) {
-    if (audioMuted) return;
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       audioCtx = new AC({ sampleRate: 44100 });
+      audioGain = audioCtx.createGain();
+      audioGain.gain.value = audioMuted ? 0 : (audioVolume / 100);
+      audioGain.connect(audioCtx.destination);
       nextAudioTime = audioCtx.currentTime + 0.1;
     }
     if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    if (audioMuted) return;
     const samples = bytes.byteLength >> 2; // 2ch * 2 bytes
     if (samples <= 0) return;
     const now = audioCtx.currentTime;
@@ -1246,7 +1289,7 @@
     }
     const src = audioCtx.createBufferSource();
     src.buffer = buf;
-    src.connect(audioCtx.destination);
+    src.connect(audioGain || audioCtx.destination);
     src.start(nextAudioTime);
     nextAudioTime += buf.duration;
   }

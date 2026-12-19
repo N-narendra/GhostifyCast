@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.4.7" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.4.8" />
 </head>
 <body>
   <div class="app-shell">
@@ -114,10 +114,14 @@
 
         <span class="toolbar-sep"></span>
 
-        <button class="tool-pill icon-compact" id="btnMute" title="Mute / Unmute audio">
-          <svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-          <span id="muteLabel">Audio</span>
-        </button>
+        <div class="vol-control" title="Phone audio mute & volume">
+          <button class="tool-pill icon-compact" id="btnMute" title="Mute / Unmute audio">
+            <svg viewBox="0 0 24 24" id="muteIcon"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <span id="muteLabel">Audio</span>
+          </button>
+          <input type="range" id="audioVolSlider" class="vol-slider" min="0" max="100" value="100" aria-label="Audio volume" />
+          <span class="vol-pct" id="audioVolLabel">100%</span>
+        </div>
         <button class="tool-pill icon-compact active" id="btnStayAwake" title="Keep PC & Phone screen awake (no lock disconnect)">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
           <span id="stayAwakeLabel">Stay Awake</span>
@@ -342,10 +346,16 @@
           </details>
 
           <div class="panel-card mt">
-            <h3>Using in OBS Studio</h3>
+            <h3>Using in OBS Studio &amp; Audio</h3>
             <div class="kv-list">
-              <div><span>OBS Studio</span><strong>Sources → + → Video Capture Device → <span id="vcamGuideName">“GhostifyCast Virtual Camera”</span></strong></div>
-              <div><span>Discord / Zoom</span><strong>Video Settings → Camera → select the same camera name</strong></div>
+              <div><span>OBS Video</span><strong>Sources → + → Video Capture Device → <span id="vcamGuideName">“GhostifyCast Virtual Camera”</span> (Buffering: Disable)</strong></div>
+              <div><span>OBS Audio</span><strong>Use <em>Desktop Audio</em> or <em>Application Audio Capture</em> (select GhostifyCast) — DirectShow virtual cams are video-only</strong></div>
+              <div><span>Discord / Zoom</span><strong>Camera → same name · Audio → set speaker/mic via Desktop Audio or VB-Cable</strong></div>
+            </div>
+            <div class="vcam-audio-row mt-sm">
+              <button class="card-btn" id="btnVcamMute" title="Mute / Unmute phone audio">Mute Audio</button>
+              <input type="range" id="vcamVolSlider" class="vol-slider wide" min="0" max="100" value="100" aria-label="Virtual camera audio volume" />
+              <span class="vol-pct" id="vcamVolLabel">100%</span>
             </div>
           </div>
         </section>
@@ -977,6 +987,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.4.7"></script>
+  <script src="/ui/app.js?v=1.4.8"></script>
 </body>
 </html>

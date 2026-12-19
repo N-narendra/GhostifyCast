@@ -2,6 +2,12 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.4.8] — 2026-12-19
+### Added
+- **Windows Audio Mute & Volume Slider:** Added a smooth pill volume slider (`0–100%`) with dynamic mute/unmute icon right in the top toolbar, powered by a Web Audio `GainNode` for click-free real-time adjustments (saved across restarts).
+- **Virtual Camera Audio Controls & Guide:** Added a synced Mute & Volume slider right inside the **Virtual Camera** tab along with OBS Studio (`Application Audio Capture` / `Desktop Audio`) and Discord/Zoom (`VB-Cable`) audio routing instructions (since DirectShow virtual cameras are video-only by Windows design).
+- **Bundled Clean APK:** Updated Windows installer to bundle **Android Companion `v1.3.4`** (no `SYSTEM_ALERT_WINDOW`, UTF-8 fix).
+
 ## [Android 1.3.4] — 2026-12-19
 ### Fixed
 - **Play Protect & Restricted Settings Block:** Removed `SYSTEM_ALERT_WINDOW` (`Display over other apps`) and its prompt from the Android APK — sideloaded apps requesting overlay permission trigger Android 14–16 *"App was denied access"* and Play Protect blocks. Keeps the UTF-8 encoding fix and timed 30s wake-lock renewal.
