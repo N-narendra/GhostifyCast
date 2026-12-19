@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.3.1] — 2026-12-19
+### Added
+- **UI Click Sound Effects:** Subtle synthesized Web Audio feedback for buttons, navigation tabs, toggles, and primary actions (zero external files).
+- **Settings Toggle:** New **UI click sound effects** checkbox in **Settings** (enabled by default, takes effect immediately).
+
 ## [1.3.0] — 2026-12-19
 ### Added
 - **In-App Self-Install Updater:** Windows app now downloads and silently installs new updates in-place with user consent (no browser redirect).
