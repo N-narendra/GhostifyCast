@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-v1.2.7-win-x64.exe"><strong>⬇ Download Windows EXE (v1.2.7)</strong></a>
+  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.2.7.exe"><strong>⬇ Download Windows Installer (Setup v1.2.7)</strong></a>
   &nbsp;&nbsp;•&nbsp;&nbsp;
   <a href="https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.2.7-debug.apk"><strong>⬇ Download Android APK (v1.2.7)</strong></a>
 </p>
@@ -43,7 +43,7 @@ cd GhostifyCast-Rust
 cargo build --release
 .\Launch GhostifyCast Rust.bat
 ```
-Or download and run **[GhostifyCast-v1.2.7-win-x64.exe](https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-v1.2.7-win-x64.exe)** directly.
+Or download and run **[GhostifyCast-Setup-v1.2.7.exe](https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.2.7.exe)** (installs GhostifyCast, creates a Desktop icon & Start Menu shortcut, and bundles `scrcpy`, Virtual Cam & Android APK).
 
 ### Android Companion APK
 - Download & install **[GhostifyCast-v1.2.7-debug.apk](https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.2.7-debug.apk)** (Android 6.0+).
