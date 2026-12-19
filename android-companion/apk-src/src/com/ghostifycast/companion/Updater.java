@@ -33,8 +33,9 @@ import java.net.URL;
  */
 public final class Updater {
     public static final int LAN_UPDATE_PORT = 53543;
-    // Set your public GitHub Releases / HTTPS manifest URL here anytime:
-    public static final String DEFAULT_ONLINE_MANIFEST_URL = "";
+    // Public GitHub online update manifest (overridden if user sets a custom URL)
+    public static final String DEFAULT_ONLINE_MANIFEST_URL =
+            "https://raw.githubusercontent.com/N-narendra/GhostifyCast/main/updates/android.json";
 
     public interface StatusCallback {
         void onStatus(String message);

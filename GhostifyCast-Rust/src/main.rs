@@ -47,6 +47,8 @@ use crate::wifi_server::{
 };
 
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
+const DEFAULT_UPDATE_MANIFEST_URL: &str =
+    "https://raw.githubusercontent.com/N-narendra/GhostifyCast/main/updates/windows.json";
 
 #[derive(Clone, Serialize, Deserialize)]
 struct LogEntry {
@@ -544,7 +546,7 @@ fn default_settings() -> Value {
         "setup_completed": false,
         "terms_accepted": false,
         "terms_accepted_at": "",
-        "update_manifest_url": ""
+        "update_manifest_url": DEFAULT_UPDATE_MANIFEST_URL
     })
 }
 
@@ -1127,8 +1129,9 @@ async fn api_app_update_check(
                 .try_lock()
                 .ok()
                 .and_then(|s| s.get("update_manifest_url").and_then(|v| v.as_str()).map(String::from))
+                .filter(|u| !u.trim().is_empty())
         })
-        .unwrap_or_default()
+        .unwrap_or_else(|| DEFAULT_UPDATE_MANIFEST_URL.to_string())
         .trim()
         .to_string();
     if url.is_empty() {
@@ -1477,15 +1480,15 @@ async fn main() {
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_secs(8)).await;
         loop {
-            let url = st_upd
-                .settings
-                .lock()
-                .await
-                .get("update_manifest_url")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .trim()
-                .to_string();
+            let url = {
+                let s = st_upd.settings.lock().await;
+                s.get("update_manifest_url")
+                    .and_then(|v| v.as_str())
+                    .filter(|u| !u.trim().is_empty())
+                    .unwrap_or(DEFAULT_UPDATE_MANIFEST_URL)
+                    .trim()
+                    .to_string()
+            };
             if url.starts_with("https://") || url.starts_with("http://") {
                 if let Ok(res) = fetch_update_manifest(&url).await {
                     if res.get("update_available").and_then(|b| b.as_bool()).unwrap_or(false) {
