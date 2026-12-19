@@ -21,6 +21,8 @@ OutputDir=releases
 OutputBaseFilename=GhostifyCast-Setup-v{#MyAppVersion}
 SetupIconFile=GhostifyCast\ui\assets\ghostify-icon.ico
 UninstallDisplayIcon={app}\ui\assets\ghostify-icon.ico
+LicenseFile=docs\TERMS_AND_PRIVACY.txt
+InfoBeforeFile=docs\OPEN_SOURCE_NOTICES.txt
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -41,6 +43,8 @@ Source: "GhostifyCast\tools\*"; DestDir: "{app}\tools"; Flags: ignoreversion rec
 Source: "GhostifyCast\Install GhostifyCast Camera.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "GhostifyCast\Uninstall GhostifyCast Camera.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "GhostifyCast-v1.2.7-debug.apk"; DestDir: "{app}"; Flags: ignoreversion
+Source: "docs\TERMS_AND_PRIVACY.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "docs\OPEN_SOURCE_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\ui\assets\ghostify-icon.ico"

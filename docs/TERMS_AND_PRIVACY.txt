@@ -1,0 +1,41 @@
+GhostifyCast — Terms of Use, Privacy Policy & User Consent
+Effective: December 2026 | Version 1.2.7
+================================================================
+
+By selecting "I accept the agreement" and installing GhostifyCast, you
+agree to the following Terms of Use and Privacy Policy.
+
+1. PRIVACY POLICY (100% LOCAL PROCESSING)
+----------------------------------------------------------------
+- Screen video, internal audio, battery %, and device temperature are
+  streamed DIRECTLY between your Android phone and your Windows PC over
+  USB or your local Wi-Fi network.
+- GhostifyCast uses ZERO cloud relay servers, ZERO ads, ZERO tracking,
+  ZERO telemetry analytics, and requires NO user account.
+- Screenshots and MP4 recordings are saved ONLY in your local
+  GhostifyCast\captures\ folder.
+- Auto-update checks read only the public version manifests hosted on
+  GitHub (https://github.com/N-narendra/GhostifyCast) or a custom HTTPS
+  URL you explicitly configure.
+
+2. TERMS OF USE
+----------------------------------------------------------------
+- Authorized Use: Only mirror, record, or broadcast Android devices and
+  content that you own or have explicit permission to access.
+- Third-Party Apps & DRM: Some apps and games restrict screen or audio
+  capture. You are responsible for complying with applicable laws and
+  third-party terms of service.
+- Virtual Camera & Captures: Output sent to OBS Studio, Discord, Zoom,
+  or saved recordings stays under your control. Share responsibly.
+- As-Is Warranty: GhostifyCast is provided "AS IS" without warranty of
+  uninterrupted operation or compatibility with every device or OEM.
+
+3. USER CONSENT
+----------------------------------------------------------------
+- On your phone, screen capture (MediaProjection) and audio capture
+  (RECORD_AUDIO) only start after you explicitly grant Android system
+  permission and consent in the companion app.
+- Optional camera registration (GhostifyCast Virtual Camera) is only
+  performed with your approval.
+
+Website: https://github.com/N-narendra/GhostifyCast

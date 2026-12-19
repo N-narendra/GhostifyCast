@@ -1,0 +1,32 @@
+GhostifyCast — Open-Source Software Notices & Credits
+================================================================
+
+GhostifyCast builds on and bundles open-source components licensed under
+their respective licenses:
+
+1. genymobile/scrcpy (v5.1) — Apache License 2.0
+   https://github.com/genymobile/scrcpy
+   Used for optional USB Debugging / Wireless ADB casting mode.
+   Full license text is included in tools\scrcpy\LICENSE.txt.
+
+2. schellingb/UnityCapture — MIT License
+   https://github.com/schellingb/UnityCapture
+   Used for the optional GhostifyCast Virtual Camera DirectShow filter
+   (tools\virtualcam\UnityCaptureFilter64.dll / 32.dll).
+
+3. libusb / rusb — LGPL-2.1-or-later / MIT License
+   https://github.com/libusb/libusb
+   Used for native USB No-Debug AOA (Android Open Accessory) transport.
+
+4. Rust Ecosystem (tokio, axum, tower-http, serde, reqwest, rustls,
+   chrono, base64, bytes, futures-util, local-ip-address)
+   Licensed under MIT / Apache-2.0.
+
+5. Android Platform APIs (MediaProjection, MediaCodec, AudioRecord,
+   UsbAccessory) — Google / AOSP.
+
+6. UI Design Inspiration
+   Clean minimalist desktop casting layout inspired by RayrenSX/iPhoneMirror.
+
+Notice: All third-party names and trademarks belong to their respective
+owners. GhostifyCast is distributed independently for personal casting use.
