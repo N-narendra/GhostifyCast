@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.3.2] — 2026-12-19
+### Added
+- **Captures File Actions:** Every screenshot and MP4 recording card now includes **Copy**, **Cut** (native Windows clipboard), **Share** (reveal in Explorer), **Info** (File Properties modal with preview, type, size, date & path), and **Delete** (with confirmation).
+- **Real Modified Dates:** Captures list now displays actual file modified timestamps.
+
 ## [1.3.1] — 2026-12-19
 ### Added
 - **UI Click Sound Effects:** Subtle synthesized Web Audio feedback for buttons, navigation tabs, toggles, and primary actions (zero external files).

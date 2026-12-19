@@ -1072,18 +1072,120 @@ async fn api_captures(State(st): State<Arc<AppState>>) -> Json<Value> {
             let ext = p.extension().and_then(|s| s.to_str()).unwrap_or("").to_lowercase();
             if matches!(ext.as_str(), "jpg" | "jpeg" | "png" | "mp4" | "mkv") {
                 let name = p.file_name().unwrap().to_string_lossy().to_string();
-                let size = e.metadata().map(|m| m.len()).unwrap_or(0);
+                let meta = e.metadata().ok();
+                let size = meta.as_ref().map(|m| m.len()).unwrap_or(0);
+                let modified = meta
+                    .as_ref()
+                    .and_then(|m| m.modified().ok())
+                    .map(|t| chrono::DateTime::<Local>::from(t).format("%Y-%m-%d %H:%M").to_string())
+                    .unwrap_or_default();
                 items.push(json!({
                     "name": name,
                     "type": if ext == "mp4" || ext == "mkv" { "video" } else { "image" },
                     "size": size,
-                    "modified": "",
+                    "modified": modified,
                     "url": format!("/captures/{name}")
                 }));
             }
         }
     }
     Json(json!({ "items": items, "folder": st.captures_dir.to_string_lossy() }))
+}
+
+fn safe_capture_path(captures_dir: &Path, raw_name: &str) -> Option<PathBuf> {
+    let base = Path::new(raw_name).file_name()?;
+    let fp = captures_dir.join(base);
+    if fp.is_file() { Some(fp) } else { None }
+}
+
+async fn api_capture_delete(State(st): State<Arc<AppState>>, Json(body): Json<Value>) -> Json<Value> {
+    let name = body.get("name").and_then(|v| v.as_str()).unwrap_or("");
+    let Some(fp) = safe_capture_path(&st.captures_dir, name) else {
+        return Json(json!({ "ok": false, "error": "File not found." }));
+    };
+    match fs::remove_file(&fp) {
+        Ok(()) => {
+            st.log(format!("Deleted capture: {name}"), "info");
+            Json(json!({ "ok": true }))
+        }
+        Err(e) => Json(json!({ "ok": false, "error": e.to_string() })),
+    }
+}
+
+async fn api_capture_clipboard(State(st): State<Arc<AppState>>, Json(body): Json<Value>) -> Json<Value> {
+    let name = body.get("name").and_then(|v| v.as_str()).unwrap_or("");
+    let mode = body.get("mode").and_then(|v| v.as_str()).unwrap_or("copy");
+    let Some(fp) = safe_capture_path(&st.captures_dir, name) else {
+        return Json(json!({ "ok": false, "error": "File not found." }));
+    };
+    let path_str = fp.to_string_lossy().replace('\'', "''");
+    // Copy or Cut (Preferred DropEffect: 5=Copy, 2=Move/Cut) to native Windows clipboard
+    let effect: u8 = if mode == "cut" { 2 } else { 5 };
+    let ps_script = format!(
+        "Add-Type -AssemblyName System.Windows.Forms; \
+         $d = New-Object System.Windows.Forms.DataObject; \
+         $col = New-Object System.Collections.Specialized.StringCollection; \
+         [void]$col.Add('{path_str}'); \
+         $d.SetFileDropList($col); \
+         $ms = New-Object System.IO.MemoryStream; \
+         $ms.Write(@({effect},0,0,0),0,4); \
+         $d.SetData('Preferred DropEffect',$ms); \
+         [System.Windows.Forms.Clipboard]::SetDataObject($d,$true)"
+    );
+    let out = hidden_cmd("powershell")
+        .args(["-NoProfile", "-STA", "-Command", &ps_script])
+        .output();
+    match out {
+        Ok(o) if o.status.success() => {
+            let label = if mode == "cut" { "Cut" } else { "Copied" };
+            st.log(format!("{label} to clipboard: {name}"), "info");
+            Json(json!({ "ok": true, "mode": mode }))
+        }
+        Ok(o) => Json(json!({ "ok": false, "error": String::from_utf8_lossy(&o.stderr).trim().to_string() })),
+        Err(e) => Json(json!({ "ok": false, "error": e.to_string() })),
+    }
+}
+
+async fn api_capture_share(State(st): State<Arc<AppState>>, Json(body): Json<Value>) -> Json<Value> {
+    let name = body.get("name").and_then(|v| v.as_str()).unwrap_or("");
+    let Some(fp) = safe_capture_path(&st.captures_dir, name) else {
+        return Json(json!({ "ok": false, "error": "File not found." }));
+    };
+    let arg = format!("/select,{}", fp.to_string_lossy());
+    let _ = Command::new("explorer").arg(arg).spawn();
+    Json(json!({ "ok": true, "path": fp.to_string_lossy() }))
+}
+
+#[derive(Deserialize)]
+struct CapPropQuery {
+    name: String,
+}
+
+async fn api_capture_properties(State(st): State<Arc<AppState>>, Query(q): Query<CapPropQuery>) -> Json<Value> {
+    let Some(fp) = safe_capture_path(&st.captures_dir, &q.name) else {
+        return Json(json!({ "ok": false, "error": "File not found." }));
+    };
+    let meta = match fs::metadata(&fp) {
+        Ok(m) => m,
+        Err(e) => return Json(json!({ "ok": false, "error": e.to_string() })),
+    };
+    let size = meta.len();
+    let ext = fp.extension().and_then(|s| s.to_str()).unwrap_or("").to_uppercase();
+    let modified = meta
+        .modified()
+        .ok()
+        .map(|t| chrono::DateTime::<Local>::from(t).format("%Y-%m-%d %H:%M:%S").to_string())
+        .unwrap_or_default();
+    let name = fp.file_name().unwrap().to_string_lossy().to_string();
+    Json(json!({
+        "ok": true,
+        "name": name,
+        "path": fp.to_string_lossy(),
+        "type": if ext == "MP4" || ext == "MKV" { format!("{ext} Video") } else { format!("{ext} Image") },
+        "size": size,
+        "modified": modified,
+        "url": format!("/captures/{name}")
+    }))
 }
 
 async fn api_setup_status(State(st): State<Arc<AppState>>) -> Json<Value> {
@@ -1592,6 +1694,10 @@ async fn main() {
         .route("/api/stream/record", post(api_record))
         .route("/api/stream/selftest", post(api_ok))
         .route("/api/captures", get(api_captures))
+        .route("/api/captures/delete", post(api_capture_delete))
+        .route("/api/captures/clipboard", post(api_capture_clipboard))
+        .route("/api/captures/share", post(api_capture_share))
+        .route("/api/captures/properties", get(api_capture_properties))
         .route("/api/setup/status", get(api_setup_status))
         .route("/api/app/update/check", get(api_app_update_check))
         .route("/api/app/update/open", post(api_app_update_open))

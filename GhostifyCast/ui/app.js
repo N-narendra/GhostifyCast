@@ -827,12 +827,64 @@
           ? `<img src="${it.url}" alt="${it.name}" />`
           : `<div class="vid-placeholder">MP4 Recording</div>`}
         <div class="cap-meta">
-          <strong>${it.name}</strong>
-          <small>${it.modified} · ${(it.size / 1024).toFixed(1)} KB</small>
+          <strong title="${it.name}">${it.name}</strong>
+          <small>${it.modified ? `${it.modified} · ` : ""}${(it.size / 1024).toFixed(1)} KB</small>
+        </div>
+        <div class="cap-actions">
+          <button class="cap-btn" data-cap="copy" data-name="${it.name}" title="Copy file">Copy</button>
+          <button class="cap-btn" data-cap="cut" data-name="${it.name}" title="Cut file">Cut</button>
+          <button class="cap-btn" data-cap="share" data-name="${it.name}" title="Share / reveal file">Share</button>
+          <button class="cap-btn" data-cap="props" data-name="${it.name}" title="Properties">Info</button>
+          <button class="cap-btn danger" data-cap="delete" data-name="${it.name}" title="Delete file">Delete</button>
         </div>
       </div>
     `).join("");
+
+    grid.querySelectorAll("[data-cap]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const act = btn.dataset.cap;
+        const name = btn.dataset.name;
+        if (act === "copy" || act === "cut") {
+          const res = await api("/api/captures/clipboard", { method: "POST", body: JSON.stringify({ name, mode: act }) });
+          toast(res.ok ? `${act === "cut" ? "Cut" : "Copied"} ${name} to clipboard` : (res.error || "Clipboard failed"), res.ok ? "info" : "error");
+        } else if (act === "share") {
+          const res = await api("/api/captures/share", { method: "POST", body: JSON.stringify({ name }) });
+          toast(res.ok ? `Opened ${name} in Explorer to share` : (res.error || "Share failed"), res.ok ? "info" : "error");
+        } else if (act === "props") {
+          const res = await api(`/api/captures/properties?name=${encodeURIComponent(name)}`);
+          if (!res.ok) { toast(res.error || "Could not load properties", "error"); return; }
+          $("capPropsPreview").innerHTML = res.type.includes("Image")
+            ? `<img src="${res.url}" alt="${res.name}" />`
+            : `<div class="vid-placeholder" style="border-radius:10px">${res.type}</div>`;
+          const kb = (res.size / 1024).toFixed(1);
+          const mb = (res.size / (1024 * 1024)).toFixed(2);
+          $("capPropsList").innerHTML = `
+            <div><span>Name</span><strong>${res.name}</strong></div>
+            <div><span>Type</span><strong>${res.type}</strong></div>
+            <div><span>Size</span><strong>${res.size >= 1048576 ? `${mb} MB` : `${kb} KB`} (${res.size} bytes)</strong></div>
+            <div><span>Modified</span><strong>${res.modified || "—"}</strong></div>
+            <div><span>Location</span><strong style="word-break:break-all">${res.path}</strong></div>
+          `;
+          $("btnCapPropsReveal").onclick = () => api("/api/captures/share", { method: "POST", body: JSON.stringify({ name: res.name }) });
+          $("capPropsModal").classList.add("open");
+        } else if (act === "delete") {
+          if (!confirm(`Delete "${name}" permanently?`)) return;
+          const res = await api("/api/captures/delete", { method: "POST", body: JSON.stringify({ name }) });
+          if (res.ok) {
+            toast(`Deleted ${name}`);
+            refreshCaptures();
+          } else {
+            toast(res.error || "Delete failed", "error");
+          }
+        }
+      });
+    });
   }
+  $("btnCapPropsClose").addEventListener("click", () => $("capPropsModal").classList.remove("open"));
+  $("btnCapPropsOk").addEventListener("click", () => $("capPropsModal").classList.remove("open"));
+  $("capPropsModal").addEventListener("click", (e) => {
+    if (e.target.id === "capPropsModal") $("capPropsModal").classList.remove("open");
+  });
   $("btnRefreshCaptures").addEventListener("click", refreshCaptures);
   $("btnOpenCaptures").addEventListener("click", () => api("/api/open_folder", { method: "POST", body: JSON.stringify({ target: "captures" }) }));
   $("btnOpenApkFolder").addEventListener("click", () => api("/api/open_folder", { method: "POST", body: JSON.stringify({ target: "apk" }) }));
