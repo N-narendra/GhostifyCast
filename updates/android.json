@@ -1,7 +1,7 @@
 {
-  "versionCode": 20,
-  "versionName": "1.3.1",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.1-debug.apk",
-  "size": 168899,
-  "notes": "• Mic / Internal Audio Mixer: Choose Internal Audio, Microphone, or Both with live independent volume sliders.\n• In-App Update Progress Bar: Shows live download %, KB progress, and scrollable changelog notes before installing."
+  "versionCode": 21,
+  "versionName": "1.3.2",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.2-debug.apk",
+  "size": 172995,
+  "notes": "• Fixed Stay Awake on USB & Wi-Fi (Android 14–16 / Realme ColorOS): added 1×1 transparent FLAG_KEEP_SCREEN_ON overlay window + timed 10-min wake-lock renewal every 30s.\n• Added one-tap 'Allow Stay Awake in background' tip when overlay permission is missing."
 }

@@ -1,6 +1,6 @@
 {
-  "version": "1.4.5",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.5.exe",
+  "version": "1.4.6",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.6.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Fixed Virtual Camera shared-memory object names for Capture Device #1 (UnityCapture_Data / Mutx / Sent / Want without trailing '0'). Verified live end-to-end with DirectShow & OBS!"
+  "notes": "Fixed Stay Awake on both Windows (dedicated keep-awake thread refreshing SetThreadExecutionState) and Android USB/Wi-Fi (bundled APK v1.3.2 with Android 14-16 FLAG_KEEP_SCREEN_ON overlay + periodic wake-lock renewal)."
 }

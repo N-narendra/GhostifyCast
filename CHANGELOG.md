@@ -2,6 +2,12 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.4.6] / [Android 1.3.2] — 2026-12-19
+### Fixed
+- **Stay Awake on USB & Wi-Fi (Android 14–16 / ColorOS):** Added `SYSTEM_ALERT_WINDOW` permission and a 1×1 transparent `FLAG_KEEP_SCREEN_ON` overlay window in `CastService.java`, plus timed 10-minute wake-lock renewal every 30s so OEM battery managers never drop Stay Awake.
+- **Stay Awake on Windows:** Moved `SetThreadExecutionState` onto a dedicated background thread refreshing every 15s (previously called on transient Tokio worker threads, which could drop the keep-awake flag).
+- **One-Tap Setup Tip:** Android app shows a clean amber pill (`Tap to allow Stay Awake in background`) when overlay permission hasn't been granted yet.
+
 ## [1.4.5] — 2026-12-19
 ### Fixed
 - **Virtual Camera Final Root Cause (`UnityCapture_Data` Suffix):** Fixed `UnityCaptureSender::open(0)` creating `UnityCapture_Data0` instead of `UnityCapture_Data` (`Mutx`/`Sent`/`Want`). Capture Device #1 (`index == 0`) uses **no trailing digit** in `UnityCaptureFilter64.dll`; only Device #2+ append `1`, `2`, etc. Verified live end-to-end via DirectShow (`ffmpeg -f dshow`).

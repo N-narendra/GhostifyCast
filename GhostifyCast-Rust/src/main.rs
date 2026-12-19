@@ -377,21 +377,42 @@ impl AppState {
 
 #[cfg(windows)]
 fn apply_windows_stay_awake(enabled: bool) {
-    #[link(name = "kernel32")]
-    extern "system" {
-        fn SetThreadExecutionState(es_flags: u32) -> u32;
-    }
-    const ES_CONTINUOUS: u32 = 0x8000_0000;
-    const ES_SYSTEM_REQUIRED: u32 = 0x0000_0001;
-    const ES_DISPLAY_REQUIRED: u32 = 0x0000_0002;
-    let flags = if enabled {
-        ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
-    } else {
-        ES_CONTINUOUS
-    };
-    unsafe {
-        let _ = SetThreadExecutionState(flags);
-    }
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::OnceLock;
+
+    static STAY_AWAKE_FLAG: OnceLock<Arc<AtomicBool>> = OnceLock::new();
+    let flag = STAY_AWAKE_FLAG.get_or_init(|| {
+        let f = Arc::new(AtomicBool::new(enabled));
+        let f_thr = Arc::clone(&f);
+        // SetThreadExecutionState is per-thread! Keep a dedicated OS thread alive so
+        // Tokio worker thread hops never drop Windows Stay Awake.
+        std::thread::Builder::new()
+            .name("ghostify-stay-awake".into())
+            .spawn(move || {
+                #[link(name = "kernel32")]
+                extern "system" {
+                    fn SetThreadExecutionState(es_flags: u32) -> u32;
+                }
+                const ES_CONTINUOUS: u32 = 0x8000_0000;
+                const ES_SYSTEM_REQUIRED: u32 = 0x0000_0001;
+                const ES_DISPLAY_REQUIRED: u32 = 0x0000_0002;
+                loop {
+                    let on = f_thr.load(Ordering::Relaxed);
+                    unsafe {
+                        let flags = if on {
+                            ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
+                        } else {
+                            ES_CONTINUOUS
+                        };
+                        let _ = SetThreadExecutionState(flags);
+                    }
+                    std::thread::sleep(Duration::from_secs(15));
+                }
+            })
+            .ok();
+        f
+    });
+    flag.store(enabled, Ordering::Relaxed);
 }
 
 #[cfg(not(windows))]
