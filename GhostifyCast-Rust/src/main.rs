@@ -1174,6 +1174,53 @@ async fn api_app_update_open(Json(body): Json<Value>) -> Json<Value> {
     Json(json!({ "ok": true }))
 }
 
+async fn api_app_update_install(State(st): State<Arc<AppState>>, Json(body): Json<Value>) -> Json<Value> {
+    let url = body.get("url").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Json(json!({ "ok": false, "error": "Invalid update URL." }));
+    }
+    st.log(format!("Downloading update from {url}…"), "info");
+    let client = match reqwest::Client::builder()
+        .timeout(Duration::from_secs(120))
+        .user_agent(format!("GhostifyCast/{APP_VERSION}"))
+        .build()
+    {
+        Ok(c) => c,
+        Err(e) => return Json(json!({ "ok": false, "error": e.to_string() })),
+    };
+    let resp = match client.get(&url).send().await {
+        Ok(r) if r.status().is_success() => r,
+        Ok(r) => return Json(json!({ "ok": false, "error": format!("Download failed: HTTP {}", r.status()) })),
+        Err(e) => return Json(json!({ "ok": false, "error": format!("Download failed: {e}") })),
+    };
+    let bytes = match resp.bytes().await {
+        Ok(b) => b,
+        Err(e) => return Json(json!({ "ok": false, "error": format!("Read error: {e}") })),
+    };
+    if bytes.len() < 100_000 {
+        return Json(json!({ "ok": false, "error": "Downloaded installer looks incomplete." }));
+    }
+    let installer_path = std::env::temp_dir().join("GhostifyCast-Update-Setup.exe");
+    if let Err(e) = fs::write(&installer_path, &bytes) {
+        return Json(json!({ "ok": false, "error": format!("Could not save installer: {e}") }));
+    }
+    st.log(format!("Update downloaded ({} KB). Starting installer…", bytes.len() / 1024), "info");
+    match hidden_cmd(&installer_path)
+        .args(["/SILENT", "/CLOSEAPPLICATIONS", "/FORCECLOSEAPPLICATIONS"])
+        .spawn()
+    {
+        Ok(_) => {
+            // Gracefully exit after returning JSON so the installer can replace ghostifycast.exe cleanly
+            tokio::spawn(async {
+                tokio::time::sleep(Duration::from_millis(600)).await;
+                std::process::exit(0);
+            });
+            Json(json!({ "ok": true, "message": "Installing update — GhostifyCast will restart shortly." }))
+        }
+        Err(e) => Json(json!({ "ok": false, "error": format!("Could not start installer: {e}") })),
+    }
+}
+
 async fn api_open_folder(State(st): State<Arc<AppState>>, body: Option<Json<Value>>) -> Json<Value> {
     let target = body
         .and_then(|b| b.get("target").and_then(|v| v.as_str()).map(String::from))
@@ -1542,6 +1589,7 @@ async fn main() {
         .route("/api/setup/status", get(api_setup_status))
         .route("/api/app/update/check", get(api_app_update_check))
         .route("/api/app/update/open", post(api_app_update_open))
+        .route("/api/app/update/install", post(api_app_update_install))
         .route("/api/open_folder", post(api_open_folder))
         .route("/api/vcam/status", get(api_vcam_status))
         .route("/api/vcam/start", post(api_ok))

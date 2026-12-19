@@ -294,11 +294,22 @@
     switchView("settings");
     checkWindowsUpdate();
   });
-  $("btnDownloadAppUpdate").addEventListener("click", async () => {
+  async function installWindowsUpdate() {
     if (!pendingUpdateUrl) return;
-    const res = await api("/api/app/update/open", { method: "POST", body: JSON.stringify({ url: pendingUpdateUrl }) });
-    if (!res.ok) toast(res.error || "Could not open update link", "error");
-  });
+    $("updateModal").classList.remove("open");
+    $("appUpdateStatus").textContent = "Downloading update & preparing installer…";
+    $("btnDownloadAppUpdate").disabled = true;
+    toast("Downloading update — GhostifyCast will restart automatically…");
+    const res = await api("/api/app/update/install", { method: "POST", body: JSON.stringify({ url: pendingUpdateUrl }) });
+    if (res.ok) {
+      $("appUpdateStatus").textContent = res.message || "Installing update — restarting…";
+    } else {
+      $("btnDownloadAppUpdate").disabled = false;
+      $("appUpdateStatus").textContent = res.error || "Update install failed";
+      toast(res.error || "Could not install update", "error");
+    }
+  }
+  $("btnDownloadAppUpdate").addEventListener("click", installWindowsUpdate);
 
   function showUpdatePopup(upd) {
     if (!upd || !upd.update_available) return;
@@ -307,17 +318,12 @@
     $("updateModalSub").textContent = `Installed: v${upd.current_version} → Available: v${upd.remote_version}`;
     $("updateModalNotes").textContent = upd.notes || "Performance & stability improvements.";
     $("btnUpdateModalDownload").style.display = pendingUpdateUrl ? "inline-flex" : "none";
-    $("appUpdateStatus").textContent = `Update v${upd.remote_version} available — ${upd.notes || "Ready to download."}`;
+    $("appUpdateStatus").textContent = `Update v${upd.remote_version} available — ${upd.notes || "Ready to install."}`;
     if (pendingUpdateUrl) $("btnDownloadAppUpdate").style.display = "inline-flex";
     $("updateModal").classList.add("open");
   }
   $("btnUpdateModalLater").addEventListener("click", () => $("updateModal").classList.remove("open"));
-  $("btnUpdateModalDownload").addEventListener("click", async () => {
-    $("updateModal").classList.remove("open");
-    if (!pendingUpdateUrl) return;
-    const res = await api("/api/app/update/open", { method: "POST", body: JSON.stringify({ url: pendingUpdateUrl }) });
-    if (!res.ok) toast(res.error || "Could not open update link", "error");
-  });
+  $("btnUpdateModalDownload").addEventListener("click", installWindowsUpdate);
   $("updateModal").addEventListener("click", (e) => {
     if (e.target.id === "updateModal") $("updateModal").classList.remove("open");
   });
