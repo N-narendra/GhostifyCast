@@ -145,6 +145,8 @@ struct AppState {
     vcam: Arc<VirtualCam>,
     ws_text_tx: broadcast::Sender<String>,
     ws_bin_tx: broadcast::Sender<Bytes>,
+    ws_clients: std::sync::atomic::AtomicUsize,
+    headless: bool,
     pending_update: std::sync::Mutex<Option<Value>>,
     http_port: u16,
     hw_caps: Value,
@@ -787,6 +789,7 @@ async fn ws_handler(ws: WebSocketUpgrade, State(st): State<Arc<AppState>>) -> Re
 }
 
 async fn handle_ws(sock: WebSocket, st: Arc<AppState>) {
+    st.ws_clients.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     let (mut sender, mut receiver) = sock.split();
     let init = json!({ "type": "state", "state": st.cast.lock().unwrap().clone() }).to_string();
     let _ = sender.send(Message::Text(init)).await;
@@ -823,6 +826,23 @@ async fn handle_ws(sock: WebSocket, st: Arc<AppState>) {
         }
     }
     send_task.abort();
+    let prev = st.ws_clients.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+    if prev <= 1 && !st.headless {
+        // Grace period (4s) so browser refresh (F5) cancels auto-shutdown cleanly,
+        // while closing the GhostifyCast window immediately disconnects the phone & exits.
+        let st_exit = st.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(4)).await;
+            if st_exit.ws_clients.load(std::sync::atomic::Ordering::SeqCst) == 0 {
+                let _ = st_exit.recorder.stop();
+                st_exit.vcam.stop();
+                st_exit.aoa.lock().await.stop();
+                st_exit.wifi_hub.disconnect_all().await;
+                tokio::time::sleep(Duration::from_millis(200)).await;
+                std::process::exit(0);
+            }
+        });
+    }
 }
 
 async fn api_state(State(st): State<Arc<AppState>>) -> Json<Value> {
@@ -1672,6 +1692,8 @@ async fn main() {
         vcam: Arc::new(VirtualCam::new()),
         ws_text_tx,
         ws_bin_tx,
+        ws_clients: std::sync::atomic::AtomicUsize::new(0),
+        headless: std::env::args().any(|a| a == "--headless"),
         pending_update: std::sync::Mutex::new(None),
         http_port: DEFAULT_HTTP_PORT,
         hw_caps: detect_system_capabilities(),

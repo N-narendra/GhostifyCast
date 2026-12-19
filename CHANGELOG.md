@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.4.2] — 2026-12-19
+### Fixed
+- **Auto-Disconnect & Exit on Window Close:** Closing the GhostifyCast Windows window now cleanly disconnects any active Wi-Fi/USB phone stream (sends `MSG_SINK_NOT_AVAILABLE`), stops recording & Virtual Camera, and exits the background process after a 4-second grace period (so `F5` refreshes still work).
+
 ## [1.4.1] — 2026-12-19
 ### Added
 - **In-App MP4 Video Player & Image Lightbox:** Click any Capture card thumbnail to watch MP4 recordings with full controls & HTTP `Range` seeking (or inspect PNGs full-screen) right inside GhostifyCast. MP4 cards now show actual first-frame previews with a centered **Play** badge.

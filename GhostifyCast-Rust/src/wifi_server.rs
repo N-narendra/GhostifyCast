@@ -88,6 +88,16 @@ impl WifiHub {
             let _ = tx.try_send(pkt.clone());
         }
     }
+
+    pub async fn disconnect_all(&self) {
+        // SERVICE_DISPLAY (0x0001), MSG_SINK_NOT_AVAILABLE (0x0002), len 0
+        let pkt = crate::protocol::build_sink_not_available();
+        let mut guard = self.clients.lock().await;
+        for tx in guard.values() {
+            let _ = tx.try_send(pkt.clone());
+        }
+        guard.clear();
+    }
 }
 
 pub async fn run_udp_discovery() {

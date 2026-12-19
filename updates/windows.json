@@ -1,6 +1,6 @@
 {
-  "version": "1.4.1",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.1.exe",
+  "version": "1.4.2",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.2.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Fixed Wi-Fi recording purple/green glitch (duplicate SPS & stale cache), moved temp segments out of Captures, fixed concat timescale, and added in-app MP4 Video Player & Lightbox with thumbnails!"
+  "notes": "Automatically disconnects the Android phone (USB/Wi-Fi), stops recording & Virtual Camera, and exits GhostifyCast cleanly when the Windows app window is closed."
 }
