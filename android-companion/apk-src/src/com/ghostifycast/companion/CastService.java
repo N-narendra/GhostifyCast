@@ -131,7 +131,6 @@ public class CastService extends Service {
     private PowerManager.WakeLock wakeLock;
     private PowerManager.WakeLock screenWakeLock;
     private WifiManager.WifiLock wifiLock;
-    private android.view.View keepScreenOverlay;
     private BroadcastReceiver screenReceiver;
     private volatile boolean screenLocked = false;
     private volatile boolean stayAwakeEnabled = true;
@@ -840,7 +839,7 @@ public class CastService extends Service {
                         );
                         screenWakeLock.setReferenceCounted(false);
                     }
-                    // Timed renew avoids OEM indefinite-wakelock throttling on Android 14-16
+                    // Timed renew every 30s avoids OEM indefinite-wakelock throttling with zero restricted permissions
                     screenWakeLock.acquire(10 * 60 * 1000L);
                 }
             } else {
@@ -848,45 +847,9 @@ public class CastService extends Service {
                 screenWakeLock = null;
             }
         } catch (Exception ignored) {}
-
-        // Also manage a 1x1 transparent FLAG_KEEP_SCREEN_ON overlay (reliable on Android 14-16 / ColorOS)
-        new Handler(Looper.getMainLooper()).post(() -> {
-            try {
-                WindowManager wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-                if (wm == null) return;
-                if (enabled) {
-                    if (keepScreenOverlay != null) return;
-                    if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) return;
-                    android.view.View v = new android.view.View(this);
-                    int type = Build.VERSION.SDK_INT >= 26
-                            ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                            : WindowManager.LayoutParams.TYPE_PHONE;
-                    WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                            1, 1, type,
-                            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                                    | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                                    | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                                    | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-                                    | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                            android.graphics.PixelFormat.TRANSLUCENT
-                    );
-                    lp.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
-                    lp.x = 0;
-                    lp.y = 0;
-                    wm.addView(v, lp);
-                    keepScreenOverlay = v;
-                } else {
-                    if (keepScreenOverlay != null) {
-                        wm.removeView(keepScreenOverlay);
-                        keepScreenOverlay = null;
-                    }
-                }
-            } catch (Exception ignored) {}
-        });
     }
 
     private void releaseLocks() {
-        applyScreenWakeLock(false);
         try { if (screenWakeLock != null && screenWakeLock.isHeld()) screenWakeLock.release(); } catch (Exception ignored) {}
         try { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) {}
         try { if (wifiLock != null && wifiLock.isHeld()) wifiLock.release(); } catch (Exception ignored) {}

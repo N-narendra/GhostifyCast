@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [Android 1.3.4] — 2026-12-19
+### Fixed
+- **Play Protect & Restricted Settings Block:** Removed `SYSTEM_ALERT_WINDOW` (`Display over other apps`) and its prompt from the Android APK — sideloaded apps requesting overlay permission trigger Android 14–16 *"App was denied access"* and Play Protect blocks. Keeps the UTF-8 encoding fix and timed 30s wake-lock renewal.
+
 ## [Android 1.3.3] — 2026-12-19
 ### Fixed
 - **Garbled UTF-8 Text (Mojibake):** Rebuilt the Android APK with `javac -encoding UTF-8` so arrows (`→`), dots (`·`), bullets (`•`), ellipses (`…`), and multiplication signs (`×`) render cleanly instead of `â†’` / `Â·`.

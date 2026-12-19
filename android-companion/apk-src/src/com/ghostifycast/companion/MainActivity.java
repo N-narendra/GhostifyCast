@@ -255,29 +255,6 @@ public class MainActivity extends Activity {
         chipRow.addView(chipIp);
         chipRow.addView(chipUpdate);
 
-        // One-tap prompt if Android 14-16 overlay permission is needed for background Stay Awake
-        if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) {
-            TextView awakeTip = new TextView(this);
-            awakeTip.setText("Tap to allow Stay Awake in background");
-            awakeTip.setTextSize(11.5f);
-            awakeTip.setTypeface(null, Typeface.BOLD);
-            awakeTip.setTextColor(Color.parseColor("#B45309"));
-            awakeTip.setGravity(Gravity.CENTER);
-            awakeTip.setPadding(dp(12), dp(8), dp(12), dp(8));
-            awakeTip.setBackground(pill(Color.parseColor("#FFFBEB"), Color.parseColor("#FCD34D"), 1, 99));
-            LinearLayout.LayoutParams atLp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            atLp.topMargin = dp(10);
-            root.addView(awakeTip, atLp);
-            awakeTip.setOnClickListener(v -> {
-                try {
-                    Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            android.net.Uri.parse("package:" + getPackageName()));
-                    startActivity(i);
-                } catch (Exception ignored) {}
-            });
-        }
-
         // Subtle footer link for Terms & Privacy
         TextView legalLink = new TextView(this);
         legalLink.setText("Terms & Privacy");

@@ -1,7 +1,7 @@
 {
-  "versionCode": 22,
-  "versionName": "1.3.3",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.3-debug.apk",
-  "size": 172995,
-  "notes": "Fixed garbled UTF-8 text (→, ·, …, ×, •) across the Update dialog and app UI by compiling with -encoding UTF-8."
+  "versionCode": 23,
+  "versionName": "1.3.4",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.4-debug.apk",
+  "size": 168899,
+  "notes": "Removed restricted 'Display over other apps' permission (SYSTEM_ALERT_WINDOW) that triggered Android 'App was denied access' & Play Protect blocks. Keeps UTF-8 fix and 30s wake-lock renewal."
 }
