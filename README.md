@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.2.7.exe"><strong>⬇ Download Windows Installer (Setup v1.2.7)</strong></a>
+  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.3.0.exe"><strong>⬇ Download Windows Installer (Setup v1.3.0)</strong></a>
   &nbsp;&nbsp;•&nbsp;&nbsp;
-  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.2.7-debug.apk"><strong>⬇ Download Android APK (v1.2.7)</strong></a>
+  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.0-debug.apk"><strong>⬇ Download Android APK (v1.3.0)</strong></a>
 </p>
 
 ---
@@ -47,7 +47,7 @@
 ## Quick Start
 
 ### Windows (Recommended)
-1. Download & run **[GhostifyCast-Setup-v1.2.7.exe](https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.2.7.exe)**.
+1. Download & run **[GhostifyCast-Setup-v1.3.0.exe](https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.3.0.exe)**.
 2. Accept the **Terms of Use & Privacy Policy**, review **Open-Source Notices**, and finish setup (creates a Desktop icon automatically).
 3. Launch **GhostifyCast** — the built-in Setup Wizard checks your drivers and guides you through connecting.
 
@@ -59,7 +59,7 @@ cargo build --release
 ```
 
 ### Android Companion APK
-- Download & install **[GhostifyCast-v1.2.7-debug.apk](https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.2.7-debug.apk)** (Android 6.0+).
+- Download & install **[GhostifyCast-v1.3.0-debug.apk](https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.0-debug.apk)** (Android 6.0+).
 - Future updates push automatically over Wi-Fi or straight from GitHub (`updates/android.json`).
 
 ## Project Structure

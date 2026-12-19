@@ -2,6 +2,16 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.3.0] — 2026-12-19
+### Added
+- **In-App Self-Install Updater:** Windows app now downloads and silently installs new updates in-place with user consent (no browser redirect).
+- **Animated Stick-Man "How to Use" Guide:** Interactive 4-step SVG motion graphic player right on the main Cast page (`Install → Connect → Allow → Stream`).
+
+### Fixed
+- **Setup.exe Auto-Close & Clean Uninstall:** Fixed `DeleteFile failed; code 5` by auto-closing any running `ghostifycast.exe`, removing leftover folders on uninstall, and disabling the *"Folder Exists"* reinstall prompt.
+- **UI Button Alignment & Text Wrapping:** Fixed vertical centering inside `primary-pill` and `card-btn` buttons (`Install Update`, `Download Update`) and clean status note wrapping in Software Updates.
+- **Update Popup Modal:** Clicking **Check for Updates** now immediately opens the update popup modal when a newer release is available.
+
 ## [1.2.7] — 2026-12-19
 ### Added
 - **Native Rust Windows Backend (`GhostifyCast-Rust/`):** Standalone Windows executable using only `~11.6 MB` RAM and `0.0%` idle CPU (`tokio`, `axum`, `rusb` with vendored `libusb`, `rustls`).

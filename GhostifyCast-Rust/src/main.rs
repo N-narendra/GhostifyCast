@@ -197,6 +197,7 @@ impl AppState {
         }
         best.map(|(k, p, vname)| {
             let vcode = match vname.as_str() {
+                "1.3.0" => 19,
                 "1.2.7" => 18,
                 "1.2.6" => 17,
                 "1.2.5" => 16,
