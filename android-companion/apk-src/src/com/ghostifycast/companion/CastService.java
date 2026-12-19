@@ -67,8 +67,19 @@ public class CastService extends Service {
     public static final String EXTRA_PORT = "port";
     public static final String EXTRA_ACCESSORY = "accessory";
     public static final String EXTRA_ENABLE_AUDIO = "enable_audio";
+    public static final String EXTRA_AUDIO_MODE = "audio_mode";
+    public static final String EXTRA_INTERNAL_VOL = "internal_vol";
+    public static final String EXTRA_MIC_VOL = "mic_vol";
     public static final String EXTRA_MAX_SIZE = "max_size";
     public static final String EXTRA_FPS = "fps";
+
+    public static final String AUDIO_MODE_INTERNAL = "internal";
+    public static final String AUDIO_MODE_MIC = "mic";
+    public static final String AUDIO_MODE_BOTH = "both";
+
+    public static volatile String liveAudioMode = AUDIO_MODE_INTERNAL;
+    public static volatile int liveInternalVol = 100;
+    public static volatile int liveMicVol = 100;
 
     public static final String MODE_WIFI = "wifi";
     public static final String MODE_AOA = "aoa";
@@ -102,6 +113,7 @@ public class CastService extends Service {
     private MediaCodec encoder;
     private Surface inputSurface;
     private AudioRecord audioRecord;
+    private AudioRecord micRecord;
     private ParcelFileDescriptor pfd;
     private Socket socket;
     private OutputStream outStream;
@@ -181,6 +193,12 @@ public class CastService extends Service {
         }
 
         enableAudio = intent.getBooleanExtra(EXTRA_ENABLE_AUDIO, true);
+        String am = intent.getStringExtra(EXTRA_AUDIO_MODE);
+        if (AUDIO_MODE_INTERNAL.equals(am) || AUDIO_MODE_MIC.equals(am) || AUDIO_MODE_BOTH.equals(am)) {
+            liveAudioMode = am;
+        }
+        liveInternalVol = Math.max(0, Math.min(100, intent.getIntExtra(EXTRA_INTERNAL_VOL, 100)));
+        liveMicVol = Math.max(0, Math.min(100, intent.getIntExtra(EXTRA_MIC_VOL, 100)));
         targetMaxSize = intent.getIntExtra(EXTRA_MAX_SIZE, 1280);
         targetFps = intent.getIntExtra(EXTRA_FPS, 60);
 
@@ -569,6 +587,12 @@ public class CastService extends Service {
         }, "GhostifyVideo").start();
     }
 
+    private static short clamp16(int v) {
+        if (v > 32767) return 32767;
+        if (v < -32768) return -32768;
+        return (short) v;
+    }
+
     private void startAudioThread() {
         audioQueue.clear();
         // Separate sender thread so slow audio never starves video writes
@@ -587,53 +611,161 @@ public class CastService extends Service {
 
         new Thread(() -> {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
-            int sr = 44100;
-            int ch = AudioFormat.CHANNEL_IN_STEREO;
-            int enc = AudioFormat.ENCODING_PCM_16BIT;
-            int minBuf = Math.max(8192, AudioRecord.getMinBufferSize(sr, ch, enc) * 2);
-            AudioRecord rec = null;
+            final int sr = 44100;
+            final int ch = AudioFormat.CHANNEL_IN_STEREO;
+            final int enc = AudioFormat.ENCODING_PCM_16BIT;
+            final int minBuf = Math.max(8192, AudioRecord.getMinBufferSize(sr, ch, enc) * 2);
+
+            AudioRecord intRec = null;
+            AudioRecord mRec = null;
+            boolean micStereo = true;
+
             try {
+                // Open Internal Audio (Android 10+)
                 if (Build.VERSION.SDK_INT >= 29 && projection != null) {
-                    AudioPlaybackCaptureConfiguration cfg = new AudioPlaybackCaptureConfiguration.Builder(projection)
-                            .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
-                            .addMatchingUsage(AudioAttributes.USAGE_GAME)
-                            .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
-                            .build();
-                    AudioFormat af = new AudioFormat.Builder()
-                            .setEncoding(enc)
-                            .setSampleRate(sr)
-                            .setChannelMask(ch)
-                            .build();
-                    rec = new AudioRecord.Builder()
-                            .setAudioFormat(af)
-                            .setBufferSizeInBytes(minBuf)
-                            .setAudioPlaybackCaptureConfig(cfg)
-                            .build();
-                } else {
-                    rec = new AudioRecord(MediaRecorder.AudioSource.MIC, sr, ch, enc, minBuf);
-                }
-                audioRecord = rec;
-                // Read 4096-byte (~23 ms) smooth chunks for crackle-free playback
-                byte[] pcm = new byte[4096];
-                rec.startRecording();
-                while (running.get()) {
-                    int n = rec.read(pcm, 0, pcm.length);
-                    if (n > 0) {
-                        byte[] chunk = new byte[n];
-                        System.arraycopy(pcm, 0, chunk, 0, n);
-                        if (!audioQueue.offer(chunk)) {
-                            audioQueue.poll();
-                            audioQueue.offer(chunk);
+                    try {
+                        AudioPlaybackCaptureConfiguration cfg = new AudioPlaybackCaptureConfiguration.Builder(projection)
+                                .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
+                                .addMatchingUsage(AudioAttributes.USAGE_GAME)
+                                .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
+                                .build();
+                        AudioFormat af = new AudioFormat.Builder()
+                                .setEncoding(enc)
+                                .setSampleRate(sr)
+                                .setChannelMask(ch)
+                                .build();
+                        intRec = new AudioRecord.Builder()
+                                .setAudioFormat(af)
+                                .setBufferSizeInBytes(minBuf)
+                                .setAudioPlaybackCaptureConfig(cfg)
+                                .build();
+                        if (intRec.getState() != AudioRecord.STATE_INITIALIZED) {
+                            intRec.release();
+                            intRec = null;
                         }
+                    } catch (Exception e) {
+                        Log.w(TAG, "Internal audio init failed: " + e.getMessage());
+                        intRec = null;
+                    }
+                }
+
+                // Open Microphone (try stereo first, fallback to mono duplicated to stereo)
+                try {
+                    mRec = new AudioRecord(MediaRecorder.AudioSource.MIC, sr, ch, enc, minBuf);
+                    if (mRec.getState() != AudioRecord.STATE_INITIALIZED) {
+                        mRec.release();
+                        mRec = null;
+                    }
+                } catch (Exception ignored) {
+                    mRec = null;
+                }
+                if (mRec == null) {
+                    try {
+                        int monoBuf = Math.max(4096, AudioRecord.getMinBufferSize(sr, AudioFormat.CHANNEL_IN_MONO, enc) * 2);
+                        mRec = new AudioRecord(MediaRecorder.AudioSource.MIC, sr, AudioFormat.CHANNEL_IN_MONO, enc, monoBuf);
+                        if (mRec.getState() == AudioRecord.STATE_INITIALIZED) {
+                            micStereo = false;
+                        } else {
+                            mRec.release();
+                            mRec = null;
+                        }
+                    } catch (Exception e) {
+                        Log.w(TAG, "Mic init failed: " + e.getMessage());
+                        mRec = null;
+                    }
+                }
+
+                if (intRec == null && mRec == null) {
+                    Log.w(TAG, "No audio capture source available");
+                    return;
+                }
+
+                audioRecord = intRec;
+                micRecord = mRec;
+                if (intRec != null) intRec.startRecording();
+                if (mRec != null) mRec.startRecording();
+
+                // Read 4096-byte (~23 ms stereo 16-bit PCM) smooth chunks for crackle-free playback
+                byte[] intBuf = new byte[4096];
+                byte[] micBuf = new byte[micStereo ? 4096 : 2048];
+                byte[] outBuf = new byte[4096];
+
+                while (running.get()) {
+                    String mode = liveAudioMode;
+                    boolean wantInt = (AUDIO_MODE_INTERNAL.equals(mode) || AUDIO_MODE_BOTH.equals(mode)) && intRec != null;
+                    boolean wantMic = (AUDIO_MODE_MIC.equals(mode) || AUDIO_MODE_BOTH.equals(mode)) && mRec != null;
+
+                    // Fallback automatically if selected source is unavailable on this device
+                    if (!wantInt && !wantMic) {
+                        wantInt = (intRec != null);
+                        wantMic = (intRec == null && mRec != null);
+                    }
+
+                    int nInt = 0;
+                    int nMic = 0;
+                    if (wantInt) {
+                        nInt = intRec.read(intBuf, 0, intBuf.length);
+                    } else if (intRec != null && !wantMic) {
+                        intRec.read(intBuf, 0, intBuf.length);
+                    }
+                    if (wantMic) {
+                        nMic = mRec.read(micBuf, 0, micBuf.length);
+                    }
+
+                    int bytesOut = 0;
+                    if (wantInt && nInt > 0) bytesOut = Math.max(bytesOut, nInt);
+                    if (wantMic && nMic > 0) bytesOut = Math.max(bytesOut, micStereo ? nMic : nMic * 2);
+                    if (bytesOut <= 0) continue;
+                    bytesOut = Math.min(bytesOut, outBuf.length) & ~1;
+
+                    float gInt = wantInt ? (liveInternalVol / 100f) : 0f;
+                    float gMic = wantMic ? (liveMicVol / 100f) : 0f;
+                    int micSamples = nMic / 2;
+                    int intSamples = nInt / 2;
+                    int totalSamples = bytesOut / 2;
+
+                    for (int s = 0; s < totalSamples; s++) {
+                        int mixed = 0;
+                        if (wantInt && s < intSamples) {
+                            int lo = intBuf[s * 2] & 0xFF;
+                            int hi = intBuf[s * 2 + 1];
+                            short sample = (short) ((hi << 8) | lo);
+                            mixed += Math.round(sample * gInt);
+                        }
+                        if (wantMic) {
+                            int ms = micStereo ? s : (s / 2);
+                            if (ms < micSamples) {
+                                int lo = micBuf[ms * 2] & 0xFF;
+                                int hi = micBuf[ms * 2 + 1];
+                                short sample = (short) ((hi << 8) | lo);
+                                mixed += Math.round(sample * gMic);
+                            }
+                        }
+                        short clamped = clamp16(mixed);
+                        outBuf[s * 2] = (byte) (clamped & 0xFF);
+                        outBuf[s * 2 + 1] = (byte) ((clamped >> 8) & 0xFF);
+                    }
+
+                    byte[] chunk = new byte[bytesOut];
+                    System.arraycopy(outBuf, 0, chunk, 0, bytesOut);
+                    if (!audioQueue.offer(chunk)) {
+                        audioQueue.poll();
+                        audioQueue.offer(chunk);
                     }
                 }
             } catch (Exception e) {
                 Log.w(TAG, "Audio capture skipped: " + e.getMessage());
             } finally {
-                if (rec != null) {
-                    try { rec.stop(); } catch (Exception ignored) {}
-                    try { rec.release(); } catch (Exception ignored) {}
+                if (intRec != null) {
+                    try { intRec.stop(); } catch (Exception ignored) {}
+                    try { intRec.release(); } catch (Exception ignored) {}
                 }
+                if (mRec != null) {
+                    try { mRec.stop(); } catch (Exception ignored) {}
+                    try { mRec.release(); } catch (Exception ignored) {}
+                }
+                audioRecord = null;
+                micRecord = null;
             }
         }, "GhostifyAudio").start();
     }
@@ -784,6 +916,7 @@ public class CastService extends Service {
         try { if (encoder != null) { encoder.stop(); encoder.release(); } } catch (Exception ignored) {}
         try { if (inputSurface != null) inputSurface.release(); } catch (Exception ignored) {}
         try { if (audioRecord != null) { audioRecord.stop(); audioRecord.release(); } } catch (Exception ignored) {}
+        try { if (micRecord != null) { micRecord.stop(); micRecord.release(); } } catch (Exception ignored) {}
         try { if (projection != null) projection.stop(); } catch (Exception ignored) {}
         try { if (pfd != null) pfd.close(); } catch (Exception ignored) {}
         try { if (socket != null) socket.close(); } catch (Exception ignored) {}
@@ -791,6 +924,7 @@ public class CastService extends Service {
         encoder = null;
         inputSurface = null;
         audioRecord = null;
+        micRecord = null;
         projection = null;
         pfd = null;
         socket = null;

@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.3.4.exe"><strong>⬇ Download Windows Installer (Setup v1.3.4)</strong></a>
   &nbsp;&nbsp;•&nbsp;&nbsp;
-  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.0-debug.apk"><strong>⬇ Download Android APK (v1.3.0)</strong></a>
+  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.1-debug.apk"><strong>⬇ Download Android APK (v1.3.1)</strong></a>
 </p>
 
 ---
@@ -59,7 +59,7 @@ cargo build --release
 ```
 
 ### Android Companion APK
-- Download & install **[GhostifyCast-v1.3.0-debug.apk](https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.0-debug.apk)** (Android 6.0+).
+- Download & install **[GhostifyCast-v1.3.1-debug.apk](https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.1-debug.apk)** (Android 6.0+).
 - Future updates push automatically over Wi-Fi or straight from GitHub (`updates/android.json`).
 
 ## Project Structure

@@ -27,6 +27,8 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import org.json.JSONObject;
@@ -55,6 +57,9 @@ public class MainActivity extends Activity {
     private UsbAccessory pendingAccessory = null;
     private SharedPreferences prefs;
     private boolean audioEnabled = true;
+    private String audioMode = CastService.AUDIO_MODE_INTERNAL;
+    private int internalVol = 100;
+    private int micVol = 100;
     private volatile boolean listeningPrompt = false;
     private java.net.DatagramSocket promptSocket;
 
@@ -132,6 +137,12 @@ public class MainActivity extends Activity {
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         audioEnabled = prefs.getBoolean("audio_enabled", true);
+        audioMode = prefs.getString("audio_mode", CastService.AUDIO_MODE_INTERNAL);
+        internalVol = prefs.getInt("internal_vol", 100);
+        micVol = prefs.getInt("mic_vol", 100);
+        CastService.liveAudioMode = audioMode;
+        CastService.liveInternalVol = internalVol;
+        CastService.liveMicVol = micVol;
         pendingMode = CastService.MODE_AOA;
 
         ScrollView scroll = new ScrollView(this);
@@ -234,7 +245,7 @@ public class MainActivity extends Activity {
         crLp.topMargin = dp(16);
         root.addView(chipRow, crLp);
 
-        txtAudioToggle = makeChip(audioEnabled ? "Audio: ON" : "Audio: OFF",
+        txtAudioToggle = makeChip(audioChipLabel(),
                 audioEnabled ? Color.parseColor("#2563EB") : Color.parseColor("#64748B"),
                 Color.WHITE, Color.parseColor("#DFE6F2"));
         TextView chipIp = makeChip("Wi-Fi IP", Color.parseColor("#334155"), Color.WHITE, Color.parseColor("#DFE6F2"));
@@ -290,11 +301,12 @@ public class MainActivity extends Activity {
             setStatus("Stopped");
         });
 
-        txtAudioToggle.setOnClickListener(v -> {
+        txtAudioToggle.setOnClickListener(v -> showAudioMixerDialog());
+        txtAudioToggle.setOnLongClickListener(v -> {
             audioEnabled = !audioEnabled;
             prefs.edit().putBoolean("audio_enabled", audioEnabled).apply();
-            txtAudioToggle.setText(audioEnabled ? "Audio: ON" : "Audio: OFF");
-            txtAudioToggle.setTextColor(audioEnabled ? Color.parseColor("#2563EB") : Color.parseColor("#64748B"));
+            updateAudioChip();
+            return true;
         });
 
         chipIp.setOnClickListener(v -> showSettingsDialog());
@@ -363,6 +375,177 @@ public class MainActivity extends Activity {
                 listeningPrompt = false;
             }
         }, "GhostifyPromptRx").start();
+    }
+
+    private String audioChipLabel() {
+        if (!audioEnabled) return "Audio: OFF";
+        if (CastService.AUDIO_MODE_MIC.equals(audioMode)) return "Audio: Mic";
+        if (CastService.AUDIO_MODE_BOTH.equals(audioMode)) return "Audio: Mix";
+        return "Audio: Int";
+    }
+
+    private void updateAudioChip() {
+        if (txtAudioToggle == null) return;
+        txtAudioToggle.setText(audioChipLabel());
+        txtAudioToggle.setTextColor(audioEnabled ? Color.parseColor("#2563EB") : Color.parseColor("#64748B"));
+    }
+
+    private void showAudioMixerDialog() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(12), dp(20), dp(8));
+
+        Switch swEnable = new Switch(this);
+        swEnable.setText("Send Audio to PC");
+        swEnable.setTextSize(14f);
+        swEnable.setTypeface(null, Typeface.BOLD);
+        swEnable.setTextColor(Color.parseColor("#0F172A"));
+        swEnable.setChecked(audioEnabled);
+        box.addView(swEnable);
+
+        TextView modeLbl = new TextView(this);
+        modeLbl.setText("Audio Source");
+        modeLbl.setTextSize(12f);
+        modeLbl.setTypeface(null, Typeface.BOLD);
+        modeLbl.setTextColor(Color.parseColor("#475569"));
+        LinearLayout.LayoutParams mlLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        mlLp.topMargin = dp(14);
+        box.addView(modeLbl, mlLp);
+
+        LinearLayout modeRow = new LinearLayout(this);
+        modeRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams mrLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        mrLp.topMargin = dp(8);
+        box.addView(modeRow, mrLp);
+
+        final TextView chipInt = makeChip("Internal", Color.parseColor("#334155"), Color.WHITE, Color.parseColor("#DFE6F2"));
+        final TextView chipMic = makeChip("Mic", Color.parseColor("#334155"), Color.WHITE, Color.parseColor("#DFE6F2"));
+        final TextView chipBoth = makeChip("Both", Color.parseColor("#334155"), Color.WHITE, Color.parseColor("#DFE6F2"));
+        modeRow.addView(chipInt);
+        modeRow.addView(chipMic);
+        modeRow.addView(chipBoth);
+
+        final String[] selMode = new String[]{audioMode};
+        final int[] selIntVol = new int[]{internalVol};
+        final int[] selMicVol = new int[]{micVol};
+
+        final TextView intVolLbl = new TextView(this);
+        intVolLbl.setText("Internal Audio Volume: " + selIntVol[0] + "%");
+        intVolLbl.setTextSize(12.5f);
+        intVolLbl.setTypeface(null, Typeface.BOLD);
+        intVolLbl.setTextColor(Color.parseColor("#0F172A"));
+        LinearLayout.LayoutParams ivlLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        ivlLp.topMargin = dp(16);
+        box.addView(intVolLbl, ivlLp);
+
+        final SeekBar intBar = new SeekBar(this);
+        intBar.setMax(100);
+        intBar.setProgress(selIntVol[0]);
+        box.addView(intBar);
+
+        final TextView micVolLbl = new TextView(this);
+        micVolLbl.setText("Microphone Volume: " + selMicVol[0] + "%");
+        micVolLbl.setTextSize(12.5f);
+        micVolLbl.setTypeface(null, Typeface.BOLD);
+        micVolLbl.setTextColor(Color.parseColor("#0F172A"));
+        LinearLayout.LayoutParams mvlLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        mvlLp.topMargin = dp(12);
+        box.addView(micVolLbl, mvlLp);
+
+        final SeekBar micBar = new SeekBar(this);
+        micBar.setMax(100);
+        micBar.setProgress(selMicVol[0]);
+        box.addView(micBar);
+
+        TextView hint = new TextView(this);
+        hint.setText("Tip: Changes apply live while casting. Long-press Audio chip to mute quickly.");
+        hint.setTextSize(11.5f);
+        hint.setTextColor(Color.parseColor("#64748B"));
+        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        hLp.topMargin = dp(12);
+        box.addView(hint, hLp);
+
+        Runnable refreshModeUi = () -> {
+            String m = selMode[0];
+            boolean on = swEnable.isChecked();
+            TextView[] chips = new TextView[]{chipInt, chipMic, chipBoth};
+            String[] keys = new String[]{CastService.AUDIO_MODE_INTERNAL, CastService.AUDIO_MODE_MIC, CastService.AUDIO_MODE_BOTH};
+            for (int i = 0; i < chips.length; i++) {
+                boolean active = keys[i].equals(m);
+                chips[i].setTextColor(active ? Color.WHITE : Color.parseColor("#334155"));
+                chips[i].setBackground(pill(
+                        active ? Color.parseColor("#2563EB") : Color.parseColor("#F1F5FB"),
+                        active ? Color.parseColor("#2563EB") : Color.parseColor("#DFE6F2"),
+                        1, 99
+                ));
+                chips[i].setAlpha(on ? 1f : 0.45f);
+            }
+            boolean intActive = on && (CastService.AUDIO_MODE_INTERNAL.equals(m) || CastService.AUDIO_MODE_BOTH.equals(m));
+            boolean micActive = on && (CastService.AUDIO_MODE_MIC.equals(m) || CastService.AUDIO_MODE_BOTH.equals(m));
+            intBar.setEnabled(intActive);
+            intVolLbl.setAlpha(intActive ? 1f : 0.4f);
+            intBar.setAlpha(intActive ? 1f : 0.4f);
+            micBar.setEnabled(micActive);
+            micVolLbl.setAlpha(micActive ? 1f : 0.4f);
+            micBar.setAlpha(micActive ? 1f : 0.4f);
+        };
+
+        swEnable.setOnCheckedChangeListener((btn, checked) -> refreshModeUi.run());
+        chipInt.setOnClickListener(v -> { selMode[0] = CastService.AUDIO_MODE_INTERNAL; CastService.liveAudioMode = selMode[0]; refreshModeUi.run(); });
+        chipMic.setOnClickListener(v -> { selMode[0] = CastService.AUDIO_MODE_MIC; CastService.liveAudioMode = selMode[0]; refreshModeUi.run(); });
+        chipBoth.setOnClickListener(v -> { selMode[0] = CastService.AUDIO_MODE_BOTH; CastService.liveAudioMode = selMode[0]; refreshModeUi.run(); });
+
+        intBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                selIntVol[0] = p;
+                CastService.liveInternalVol = p;
+                intVolLbl.setText("Internal Audio Volume: " + p + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        micBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                selMicVol[0] = p;
+                CastService.liveMicVol = p;
+                micVolLbl.setText("Microphone Volume: " + p + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+
+        refreshModeUi.run();
+
+        new AlertDialog.Builder(this)
+                .setTitle("Audio Mixer")
+                .setView(box)
+                .setNegativeButton("Cancel", (d, w) -> {
+                    CastService.liveAudioMode = audioMode;
+                    CastService.liveInternalVol = internalVol;
+                    CastService.liveMicVol = micVol;
+                })
+                .setPositiveButton("Save", (d, w) -> {
+                    audioEnabled = swEnable.isChecked();
+                    audioMode = selMode[0];
+                    internalVol = selIntVol[0];
+                    micVol = selMicVol[0];
+                    CastService.liveAudioMode = audioMode;
+                    CastService.liveInternalVol = internalVol;
+                    CastService.liveMicVol = micVol;
+                    prefs.edit()
+                            .putBoolean("audio_enabled", audioEnabled)
+                            .putString("audio_mode", audioMode)
+                            .putInt("internal_vol", internalVol)
+                            .putInt("mic_vol", micVol)
+                            .apply();
+                    updateAudioChip();
+                })
+                .show();
     }
 
     private void showSettingsDialog() {
@@ -579,6 +762,9 @@ public class MainActivity extends Activity {
             svc.putExtra(CastService.EXTRA_HOST, prefs.getString("last_ip", "").trim());
             svc.putExtra(CastService.EXTRA_PORT, Protocol.WIFI_STREAM_PORT);
             svc.putExtra(CastService.EXTRA_ENABLE_AUDIO, audioEnabled);
+            svc.putExtra(CastService.EXTRA_AUDIO_MODE, audioMode);
+            svc.putExtra(CastService.EXTRA_INTERNAL_VOL, internalVol);
+            svc.putExtra(CastService.EXTRA_MIC_VOL, micVol);
             if (pendingAccessory != null) svc.putExtra(CastService.EXTRA_ACCESSORY, pendingAccessory);
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
             else startService(svc);

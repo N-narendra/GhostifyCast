@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [Android 1.3.1] — 2026-12-19
+### Added
+- **Mic / Internal Audio Mixer:** Tap the **Audio** chip in the Android companion app to choose **Internal Audio**, **Microphone**, or **Both** (real-time PCM mix with clipping guard), complete with live independent volume sliders (`0–100%`). Long-press to quickly mute/unmute.
+- **In-App Update Progress Bar & Changelog:** Update confirmation now shows a scrollable **What's New** changelog box, and downloading shows a live horizontal progress bar (`%` and `KB / KB`) with a **Cancel** button before launching the Android installer.
+
 ## [1.3.4] — 2026-12-19
 ### Added
 - **Hardware-Accelerated Recording (NVENC / AMF / QSV):** Wired auto-detected GPU vendor hints into the Rust recorder (`src/recorder.rs`). Rotated MP4 segment normalization now probes and uses `h264_nvenc`, `h264_amf`, or `h264_qsv` (with automatic `libx264` CPU fallback) for faster, low-CPU exports.

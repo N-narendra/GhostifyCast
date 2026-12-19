@@ -4,9 +4,17 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.util.TypedValue;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
 
 import org.json.JSONObject;
 
@@ -19,21 +27,22 @@ import java.net.DatagramSocket;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.URL;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Fast online & LAN APK self-updater.
+ * Fast online & LAN APK self-updater with changelog preview and live download progress bar.
  *
  * Expected JSON manifest format:
  * {
- *   "versionCode": 11,
- *   "versionName": "1.1.1",
+ *   "versionCode": 20,
+ *   "versionName": "1.3.1",
  *   "downloadUrl": "https://.../GhostifyCast.apk" (or relative "/apk/download"),
+ *   "size": 170000,
  *   "notes": "Bug fixes and improvements"
  * }
  */
 public final class Updater {
     public static final int LAN_UPDATE_PORT = 53543;
-    // Public GitHub online update manifest (overridden if user sets a custom URL)
     public static final String DEFAULT_ONLINE_MANIFEST_URL =
             "https://raw.githubusercontent.com/N-narendra/GhostifyCast/main/updates/android.json";
 
@@ -42,6 +51,11 @@ public final class Updater {
     }
 
     private Updater() {}
+
+    private static int dp(Activity activity, int v) {
+        return (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, v, activity.getResources().getDisplayMetrics());
+    }
 
     public static int getInstalledVersionCode(Activity activity) {
         try {
@@ -101,6 +115,72 @@ public final class Updater {
         }
     }
 
+    private static ScrollView makeNotesBox(Activity activity, String notes, int maxHeightDp) {
+        ScrollView sv = new ScrollView(activity);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#F1F5FB"));
+        bg.setCornerRadius(dp(activity, 12));
+        bg.setStroke(dp(activity, 1), Color.parseColor("#DFE6F2"));
+        sv.setBackground(bg);
+
+        TextView tv = new TextView(activity);
+        tv.setText(notes == null || notes.trim().isEmpty() ? "Performance & stability improvements." : notes.trim());
+        tv.setTextSize(12.5f);
+        tv.setLineSpacing(dp(activity, 2), 1.05f);
+        tv.setTextColor(Color.parseColor("#334155"));
+        tv.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10));
+        sv.addView(tv);
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, maxHeightDp));
+        lp.topMargin = dp(activity, 10);
+        sv.setLayoutParams(lp);
+        return sv;
+    }
+
+    private static void showUpdateReadyDialog(
+            Activity activity,
+            String localName,
+            String remoteName,
+            long sizeBytes,
+            String notes,
+            String dlUrl,
+            StatusCallback cb
+    ) {
+        if (activity.isFinishing()) return;
+        String sizeTxt = sizeBytes > 0 ? String.format(" · %.0f KB", sizeBytes / 1024.0) : "";
+
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(activity, 20), dp(activity, 10), dp(activity, 20), dp(activity, 6));
+
+        TextView meta = new TextView(activity);
+        meta.setText("Installed: v" + localName + "  →  New: v" + remoteName + sizeTxt);
+        meta.setTextSize(13f);
+        meta.setTypeface(null, Typeface.BOLD);
+        meta.setTextColor(Color.parseColor("#2563EB"));
+        container.addView(meta);
+
+        TextView label = new TextView(activity);
+        label.setText("What's New");
+        label.setTextSize(12f);
+        label.setTypeface(null, Typeface.BOLD);
+        label.setTextColor(Color.parseColor("#475569"));
+        LinearLayout.LayoutParams lblLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lblLp.topMargin = dp(activity, 12);
+        container.addView(label, lblLp);
+
+        container.addView(makeNotesBox(activity, notes, 120));
+
+        new AlertDialog.Builder(activity)
+                .setTitle("Update v" + remoteName + " Ready")
+                .setView(container)
+                .setNegativeButton("Later", null)
+                .setPositiveButton("Update Now", (d, w) -> downloadAndInstall(activity, dlUrl, remoteName, notes, sizeBytes, cb))
+                .show();
+    }
+
     /** Silent background update check — only pops up a dialog when a newer version is available. */
     public static void checkForUpdateSilent(Activity activity, String customManifestUrl, String pcHost, StatusCallback cb) {
         new Thread(() -> {
@@ -132,16 +212,8 @@ public final class Updater {
                 String localName = getInstalledVersionName(activity);
                 if (remoteCode > localCode && !dlUrl.isEmpty() && !activity.isFinishing()) {
                     final String finalDlUrl = dlUrl;
-                    String sizeTxt = size > 0 ? String.format(" (%.0f KB)", size / 1024.0) : "";
-                    activity.runOnUiThread(() -> {
-                        if (activity.isFinishing()) return;
-                        new AlertDialog.Builder(activity)
-                                .setTitle("Update v" + remoteName + " Ready")
-                                .setMessage("Installed: v" + localName + "\nAvailable: v" + remoteName + sizeTxt + "\n\n" + notes)
-                                .setNegativeButton("Later", null)
-                                .setPositiveButton("Update Now", (d, w) -> downloadAndInstall(activity, finalDlUrl, remoteName, cb))
-                                .show();
-                    });
+                    activity.runOnUiThread(() -> showUpdateReadyDialog(
+                            activity, localName, remoteName, size, notes, finalDlUrl, cb));
                 }
             } catch (Exception ignored) {
                 // Silent by design: never bother user when offline or server is closed.
@@ -188,15 +260,9 @@ public final class Updater {
 
                 if (remoteCode > localCode && !dlUrl.isEmpty()) {
                     final String finalDlUrl = dlUrl;
-                    String sizeTxt = size > 0 ? String.format(" (%.0f KB)", size / 1024.0) : "";
                     activity.runOnUiThread(() -> {
                         cb.onStatus("Update v" + remoteName + " available!");
-                        new AlertDialog.Builder(activity)
-                                .setTitle("Update v" + remoteName + " Ready")
-                                .setMessage("Installed: v" + localName + "\nAvailable: v" + remoteName + sizeTxt + "\n\n" + notes)
-                                .setNegativeButton("Later", null)
-                                .setPositiveButton("Update Now", (d, w) -> downloadAndInstall(activity, finalDlUrl, remoteName, cb))
-                                .show();
+                        showUpdateReadyDialog(activity, localName, remoteName, size, notes, finalDlUrl, cb);
                     });
                 } else {
                     cb.onStatus("Up to date (v" + localName + ")");
@@ -207,10 +273,63 @@ public final class Updater {
         }, "GhostifyUpdateCheck").start();
     }
 
-    private static void downloadAndInstall(Activity activity, String urlStr, String versionName, StatusCallback cb) {
+    private static void downloadAndInstall(
+            Activity activity,
+            String urlStr,
+            String versionName,
+            String notes,
+            long hintSize,
+            StatusCallback cb
+    ) {
+        final AtomicBoolean cancelled = new AtomicBoolean(false);
+
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(activity, 20), dp(activity, 12), dp(activity, 20), dp(activity, 8));
+
+        TextView pctTxt = new TextView(activity);
+        pctTxt.setText("Starting download…");
+        pctTxt.setTextSize(13f);
+        pctTxt.setTypeface(null, Typeface.BOLD);
+        pctTxt.setTextColor(Color.parseColor("#0F172A"));
+        box.addView(pctTxt);
+
+        ProgressBar bar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgress(0);
+        bar.setIndeterminate(true);
+        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 18));
+        barLp.topMargin = dp(activity, 10);
+        box.addView(bar, barLp);
+
+        TextView notesLabel = new TextView(activity);
+        notesLabel.setText("Changelog");
+        notesLabel.setTextSize(12f);
+        notesLabel.setTypeface(null, Typeface.BOLD);
+        notesLabel.setTextColor(Color.parseColor("#475569"));
+        LinearLayout.LayoutParams nlLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        nlLp.topMargin = dp(activity, 12);
+        box.addView(notesLabel, nlLp);
+
+        box.addView(makeNotesBox(activity, notes, 95));
+
+        final AlertDialog dlg = new AlertDialog.Builder(activity)
+                .setTitle("Downloading v" + versionName + "…")
+                .setView(box)
+                .setCancelable(false)
+                .setNegativeButton("Cancel", (d, w) -> {
+                    cancelled.set(true);
+                    cb.onStatus("Update cancelled");
+                })
+                .create();
+        dlg.show();
+
         cb.onStatus("Downloading v" + versionName + "…");
         new Thread(() -> {
             HttpURLConnection conn = null;
+            File outFile = new File(activity.getCacheDir(), "update.apk");
             try {
                 conn = (HttpURLConnection) new URL(urlStr).openConnection();
                 conn.setConnectTimeout(6000);
@@ -219,33 +338,65 @@ public final class Updater {
                 if (code != 200) throw new Exception("HTTP " + code);
 
                 long total = conn.getContentLength();
-                File outFile = new File(activity.getCacheDir(), "update.apk");
+                if (total <= 0 && hintSize > 0) total = hintSize;
                 if (outFile.exists()) outFile.delete();
 
                 InputStream in = conn.getInputStream();
                 FileOutputStream out = new FileOutputStream(outFile);
-                byte[] buf = new byte[16384];
+                byte[] buf = new byte[8192];
                 long got = 0;
                 int lastPct = -1;
                 int n;
                 while ((n = in.read(buf)) > 0) {
+                    if (cancelled.get()) {
+                        out.close();
+                        in.close();
+                        if (outFile.exists()) outFile.delete();
+                        return;
+                    }
                     out.write(buf, 0, n);
                     got += n;
-                    if (total > 0) {
-                        int pct = (int) ((got * 100) / total);
-                        if (pct >= lastPct + 10 || pct == 100) {
+                    final long curGot = got;
+                    final long curTotal = total;
+                    if (curTotal > 0) {
+                        final int pct = (int) Math.min(100, (curGot * 100) / curTotal);
+                        if (pct >= lastPct + 2 || pct == 100) {
                             lastPct = pct;
-                            cb.onStatus("Downloading v" + versionName + "… " + pct + "%");
+                            final String label = String.format("%d%%  ·  %.0f KB / %.0f KB",
+                                    pct, curGot / 1024.0, curTotal / 1024.0);
+                            activity.runOnUiThread(() -> {
+                                if (!cancelled.get()) {
+                                    bar.setIndeterminate(false);
+                                    bar.setProgress(pct);
+                                    pctTxt.setText(label);
+                                }
+                            });
+                            if (pct % 10 == 0 || pct == 100) {
+                                cb.onStatus("Downloading v" + versionName + "… " + pct + "%");
+                            }
                         }
+                    } else {
+                        final String label = String.format("Downloaded %.0f KB…", curGot / 1024.0);
+                        activity.runOnUiThread(() -> {
+                            if (!cancelled.get()) pctTxt.setText(label);
+                        });
                     }
                 }
                 out.flush();
                 out.close();
                 in.close();
 
-                activity.runOnUiThread(() -> launchInstaller(activity, outFile, cb));
+                activity.runOnUiThread(() -> {
+                    try { if (dlg.isShowing()) dlg.dismiss(); } catch (Exception ignored) {}
+                    if (!cancelled.get()) launchInstaller(activity, outFile, cb);
+                });
             } catch (Exception e) {
-                cb.onStatus("Download failed: " + e.getMessage());
+                activity.runOnUiThread(() -> {
+                    try { if (dlg.isShowing()) dlg.dismiss(); } catch (Exception ignored) {}
+                });
+                if (!cancelled.get()) {
+                    cb.onStatus("Download failed: " + e.getMessage());
+                }
             } finally {
                 if (conn != null) conn.disconnect();
             }
