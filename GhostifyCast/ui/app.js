@@ -72,6 +72,77 @@
     });
   }
 
+  // ---- Crisp Web Audio UI Sound Effects (zero external files) ----
+  let uiAudioCtx = null;
+  let uiSoundsEnabled = true;
+
+  function playUiSound(kind = "click") {
+    if (!uiSoundsEnabled) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!uiAudioCtx) uiAudioCtx = new AC();
+      if (uiAudioCtx.state === "suspended") uiAudioCtx.resume();
+      const now = uiAudioCtx.currentTime;
+      const osc = uiAudioCtx.createOscillator();
+      const gain = uiAudioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(uiAudioCtx.destination);
+
+      if (kind === "primary") {
+        // Warm soft two-note chime
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.065);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      } else if (kind === "toggle") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(640, now);
+        osc.frequency.exponentialRampToValueAtTime(480, now + 0.055);
+        gain.gain.setValueAtTime(0.045, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } else if (kind === "nav") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(560, now + 0.045);
+        gain.gain.setValueAtTime(0.032, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      } else {
+        // Subtle tactile Studio click
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(860, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.032);
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        osc.start(now);
+        osc.stop(now + 0.045);
+      }
+    } catch (_) {}
+  }
+
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("button, .nav-btn, .seg-btn, .tool-pill, .card-btn, .primary-pill, .icon-btn, summary, input[type='checkbox']");
+    if (!el || el.disabled) return;
+    if (el.matches(".primary-pill")) playUiSound("primary");
+    else if (el.matches(".nav-btn, .seg-btn")) playUiSound("nav");
+    else if (el.matches("input[type='checkbox'], #btnTheme, #btnMute, #btnStayAwake, #btnVcamToggle")) playUiSound("toggle");
+    else playUiSound("click");
+  }, true);
+
+  if ($("setUiSounds")) {
+    $("setUiSounds").addEventListener("change", () => {
+      uiSoundsEnabled = $("setUiSounds").checked;
+      if (uiSoundsEnabled) playUiSound("toggle");
+    });
+  }
+
   // ---- Navigation ----
   function switchView(name) {
     document.querySelectorAll(".nav-btn[data-view]").forEach((b) => {
@@ -612,6 +683,8 @@
     $("setFps").value = String(appState.settings.fps ?? 60);
     $("setBitrate").value = String(appState.settings.bitrate_mbps ?? 8);
     $("setAudio").checked = Boolean(appState.settings.enable_audio);
+    uiSoundsEnabled = appState.settings.ui_sounds !== false;
+    if ($("setUiSounds")) $("setUiSounds").checked = uiSoundsEnabled;
     $("setStayAwake").checked = Boolean(appState.settings.stay_awake);
     renderStayAwake(Boolean(appState.settings.stay_awake));
     $("setScreenOff").checked = Boolean(appState.settings.turn_screen_off);
@@ -771,6 +844,7 @@
       fps: Number($("setFps").value),
       bitrate_mbps: Number($("setBitrate").value),
       enable_audio: $("setAudio").checked,
+      ui_sounds: $("setUiSounds") ? $("setUiSounds").checked : true,
       stay_awake: $("setStayAwake").checked,
       turn_screen_off: $("setScreenOff").checked,
       scrcpy_dir: $("setScrcpyDir").value.trim(),
