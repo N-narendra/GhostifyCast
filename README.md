@@ -18,11 +18,23 @@
 
 ## Preview
 
-### Modern Windows UI — Live USB Cast + Phone Temp & Battery
+### Home Screen — Ready to Cast (USB Plug & Play, Wi-Fi Cast, ADB)
+![GhostifyCast Home Screen](docs/screenshots/home-ready.jpg)
+
+### Live USB Cast + Phone Temp & Battery
 ![GhostifyCast Live Mirror UI](docs/screenshots/live-mirror-ui.jpg)
 
 ### Smooth Full-Screen Landscape Gaming (USB No-Debug AOA)
 ![GhostifyCast BGMI USB Cast](docs/screenshots/bgmi-usb-cast.jpg)
+
+### Virtual Camera (OBS, Discord, Zoom & Meet)
+![GhostifyCast Virtual Camera](docs/screenshots/virtual-cam.jpg)
+
+### USB Drivers Status
+![GhostifyCast USB Drivers](docs/screenshots/usb-drivers.png)
+
+### System Capabilities & Auto-Updates
+![GhostifyCast System Capabilities and Updates](docs/screenshots/system-updates.png)
 
 ---
 
