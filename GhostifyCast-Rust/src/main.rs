@@ -1206,10 +1206,15 @@ async fn api_app_update_install(State(st): State<Arc<AppState>>, Json(body): Jso
         return Json(json!({ "ok": false, "error": format!("Could not save installer: {e}") }));
     }
     st.log(format!("Update downloaded ({} KB). Starting installer…", bytes.len() / 1024), "info");
-    match hidden_cmd(&installer_path)
-        .args(["/SILENT", "/CLOSEAPPLICATIONS", "/FORCECLOSEAPPLICATIONS"])
-        .spawn()
+    // Launch GUI installer normally (NOT CREATE_NO_WINDOW) so progress bar shows and auto-relaunch works!
+    let mut cmd = Command::new(&installer_path);
+    cmd.args(["/SP-", "/SILENT", "/NORESTART", "/CLOSEAPPLICATIONS", "/FORCECLOSEAPPLICATIONS"]);
+    #[cfg(windows)]
     {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0000_0008); // DETACHED_PROCESS
+    }
+    match cmd.spawn() {
         Ok(_) => {
             // Gracefully exit after returning JSON so the installer can replace ghostifycast.exe cleanly
             tokio::spawn(async {
