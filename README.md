@@ -2,6 +2,10 @@
 
 Ultra-low-latency **Android-only casting studio for Windows** — supporting **USB Plug & Play (no USB Debugging)**, **Wi-Fi Cast**, and **ADB / scrcpy**, with **OBS Virtual Camera**, **MP4 + AAC Recording**, **Screenshots**, **Live Phone Temperature**, **Stay Awake**, and **built-in Auto-Updates**.
 
+## Direct Downloads (v1.2.7)
+- **Windows App (`.exe`, ~5.2 MB):** [Download GhostifyCast-v1.2.7-win-x64.exe](https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-v1.2.7-win-x64.exe)
+- **Android Companion APK (`~164 KB`):** [Download GhostifyCast-v1.2.7-debug.apk](https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.2.7-debug.apk)
+
 ## Highlights
 - **Native Rust Desktop Engine (`GhostifyCast-Rust/`):** Standalone `~5.2 MB` Windows `.exe` using only **`~11.6 MB` RAM** (`0.0%` idle CPU), powered by `tokio`, `axum`, `rusb` (vendored `libusb`), and `rustls`.
 - **Android Companion APK (`v1.2.7`):** Tiny `164 KB` zero-dependency Java APK (`android-companion/apk-src/`) with USB No-Debug (AOA 1.0/2.0), Wi-Fi auto-discovery, live connection badge, `Stay Awake`, device temperature telemetry, Terms & Privacy consent, and background auto-update checks.
