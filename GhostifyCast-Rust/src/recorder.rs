@@ -1,4 +1,11 @@
-//! Buffered zero-deadlock H.264 + PCM recorder & cached keyframe PNG fallback.
+//! Rotation-safe, A/V-synced buffered H.264 + PCM MP4 recorder & cached keyframe PNG fallback.
+//!
+//! - Tracks active H.264 SPS bytes and splits into clean segments whenever the phone
+//!   rotates portrait <-> landscape mid-recording (eliminates blank/corrupt MP4s).
+//! - Gatekeeps audio recording to start ONLY after the first video keyframe is written,
+//!   ensuring video & audio both start at t = 0.000s with zero drift/delay.
+//! - Uses fast `-c:v copy` when no rotation occurred, and auto-normalizes/concats
+//!   segments with `scale + pad` when rotated so the full video plays smoothly.
 
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
@@ -10,18 +17,35 @@ use std::time::Instant;
 use crate::protocol::split_annexb_nals;
 
 #[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x08000000;
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+fn hidden_ffmpeg() -> Command {
+    let mut cmd = Command::new("ffmpeg");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
+}
+
+struct Segment {
+    path: PathBuf,
+    writer: BufWriter<File>,
+    frame_count: u64,
+    start_ts: Instant,
+    end_ts: Instant,
+}
 
 struct RecSession {
-    video_file: BufWriter<File>,
+    segments: Vec<Segment>,
     audio_file: BufWriter<File>,
-    video_tmp: PathBuf,
     audio_tmp: PathBuf,
     output_path: PathBuf,
     started_with_key: bool,
-    frame_count: u64,
+    active_sps: Option<Vec<u8>>,
     audio_bytes: u64,
-    start_ts: Instant,
+    seg_counter: u32,
 }
 
 #[derive(Default)]
@@ -41,6 +65,75 @@ impl Default for Recorder {
     fn default() -> Self {
         Self::new()
     }
+}
+
+fn extract_sps_nal(chunk: &[u8]) -> Option<Vec<u8>> {
+    for nal in split_annexb_nals(chunk) {
+        if (nal[0] & 0x1F) == 7 {
+            let mut v = Vec::with_capacity(4 + nal.len());
+            v.extend_from_slice(&[0, 0, 0, 1]);
+            v.extend_from_slice(nal);
+            return Some(v);
+        }
+    }
+    None
+}
+
+fn open_new_segment(
+    out_path: &Path,
+    idx: u32,
+    sps: &[u8],
+    pps: Option<&[u8]>,
+    idr: Option<&[u8]>,
+) -> std::io::Result<Segment> {
+    let seg_path = out_path.with_extension(format!("seg{idx}.tmp.h264"));
+    let f = File::create(&seg_path)?;
+    let mut writer = BufWriter::with_capacity(256 * 1024, f);
+    writer.write_all(sps)?;
+    if let Some(p) = pps {
+        writer.write_all(p)?;
+    }
+    let mut frames = 0u64;
+    if let Some(k) = idr {
+        writer.write_all(k)?;
+        frames = 1;
+    }
+    let now = Instant::now();
+    Ok(Segment {
+        path: seg_path,
+        writer,
+        frame_count: frames,
+        start_ts: now,
+        end_ts: now,
+    })
+}
+
+fn probe_video_size(path: &Path) -> Option<(u32, u32)> {
+    let mut cmd = Command::new("ffprobe");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let out = cmd
+        .args([
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=width,height",
+            "-of",
+            "csv=p=0:s=x",
+        ])
+        .arg(path)
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let (w_s, h_s) = text.split_once('x')?;
+    let w = w_s.parse::<u32>().ok()?;
+    let h = h_s.parse::<u32>().ok()?;
+    if w > 0 && h > 0 { Some((w, h)) } else { None }
 }
 
 impl Recorder {
@@ -80,32 +173,28 @@ impl Recorder {
             v.extend_from_slice(idr);
             v
         };
-        let mut cmd = Command::new("ffmpeg");
-        cmd.args([
-            "-y",
-            "-loglevel",
-            "error",
-            "-f",
-            "h264",
-            "-i",
-            "pipe:0",
-            "-frames:v",
-            "1",
-            "-f",
-            "image2pipe",
-            "-vcodec",
-            "png",
-            "pipe:1",
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            cmd.creation_flags(CREATE_NO_WINDOW);
-        }
-        let mut child = cmd.spawn().ok()?;
+        let mut child = hidden_ffmpeg()
+            .args([
+                "-y",
+                "-loglevel",
+                "error",
+                "-f",
+                "h264",
+                "-i",
+                "pipe:0",
+                "-frames:v",
+                "1",
+                "-f",
+                "image2pipe",
+                "-vcodec",
+                "png",
+                "pipe:1",
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()?;
         if let Some(mut stdin) = child.stdin.take() {
             let _ = stdin.write_all(&key_bytes);
         }
@@ -119,28 +208,26 @@ impl Recorder {
 
     pub fn start(&self, output_path: PathBuf) -> Result<(), String> {
         let _ = self.stop();
-        let v_tmp = output_path.with_extension("tmp.h264");
         let a_tmp = output_path.with_extension("tmp.pcm");
-        let vf = File::create(&v_tmp).map_err(|e| e.to_string())?;
         let af = File::create(&a_tmp).map_err(|e| e.to_string())?;
         let mut sess = RecSession {
-            video_file: BufWriter::with_capacity(256 * 1024, vf),
+            segments: Vec::new(),
             audio_file: BufWriter::with_capacity(128 * 1024, af),
-            video_tmp: v_tmp,
             audio_tmp: a_tmp,
-            output_path,
+            output_path: output_path.clone(),
             started_with_key: false,
-            frame_count: 0,
+            active_sps: None,
             audio_bytes: 0,
-            start_ts: Instant::now(),
+            seg_counter: 0,
         };
         let c = self.cache.lock().unwrap();
         if let (Some(sps), Some(pps), Some(idr)) = (&c.sps, &c.pps, &c.idr) {
-            let _ = sess.video_file.write_all(sps);
-            let _ = sess.video_file.write_all(pps);
-            let _ = sess.video_file.write_all(idr);
-            sess.started_with_key = true;
-            sess.frame_count = 1;
+            if let Ok(seg) = open_new_segment(&output_path, 0, sps, Some(pps), Some(idr)) {
+                sess.segments.push(seg);
+                sess.seg_counter = 1;
+                sess.started_with_key = true;
+                sess.active_sps = Some(sps.clone());
+            }
         }
         *self.last_error.lock().unwrap() = None;
         *self.session.lock().unwrap() = Some(sess);
@@ -156,21 +243,53 @@ impl Recorder {
             }
             let c = self.cache.lock().unwrap();
             if let (Some(sps), Some(pps), Some(idr)) = (&c.sps, &c.pps, &c.idr) {
-                let _ = sess.video_file.write_all(sps);
-                let _ = sess.video_file.write_all(pps);
-                let _ = sess.video_file.write_all(idr);
-                sess.started_with_key = true;
-                sess.frame_count += 1;
+                if let Ok(seg) = open_new_segment(&sess.output_path, sess.seg_counter, sps, Some(pps), Some(idr)) {
+                    sess.segments.push(seg);
+                    sess.seg_counter += 1;
+                    sess.started_with_key = true;
+                    sess.active_sps = Some(sps.clone());
+                }
             }
             return;
         }
-        let _ = sess.video_file.write_all(chunk);
-        sess.frame_count += 1;
+
+        // Detect mid-recording rotation / resolution change (new SPS) -> start a fresh clean segment!
+        if is_key {
+            if let Some(new_sps) = extract_sps_nal(chunk) {
+                let changed = sess.active_sps.as_deref() != Some(new_sps.as_slice());
+                if changed {
+                    if let Some(last) = sess.segments.last_mut() {
+                        last.end_ts = Instant::now();
+                        let _ = last.writer.flush();
+                    }
+                    let idx = sess.seg_counter;
+                    if let Ok(mut seg) = open_new_segment(&sess.output_path, idx, &new_sps, None, None) {
+                        let _ = seg.writer.write_all(chunk);
+                        seg.frame_count += 1;
+                        seg.end_ts = Instant::now();
+                        sess.segments.push(seg);
+                        sess.seg_counter += 1;
+                        sess.active_sps = Some(new_sps);
+                    }
+                    return;
+                }
+            }
+        }
+
+        if let Some(seg) = sess.segments.last_mut() {
+            let _ = seg.writer.write_all(chunk);
+            seg.frame_count += 1;
+            seg.end_ts = Instant::now();
+        }
     }
 
     pub fn push_audio(&self, pcm: &[u8]) {
         let mut guard = self.session.lock().unwrap();
         if let Some(sess) = guard.as_mut() {
+            // Gate audio until video starts so A/V both begin at t = 0.000s (no drift/delay!)
+            if !sess.started_with_key {
+                return;
+            }
             let _ = sess.audio_file.write_all(pcm);
             sess.audio_bytes += pcm.len() as u64;
         }
@@ -181,41 +300,179 @@ impl Recorder {
         let Some(mut sess) = sess_opt else {
             return Ok(None);
         };
-        let _ = sess.video_file.flush();
         let _ = sess.audio_file.flush();
-        drop(sess.video_file);
         drop(sess.audio_file);
 
-        let elapsed = sess.start_ts.elapsed().as_secs_f64().max(0.1);
-        let cleanup = |v: &Path, a: &Path| {
-            let _ = fs::remove_file(v);
-            let _ = fs::remove_file(a);
+        let mut seg_infos: Vec<(PathBuf, u64, f64)> = Vec::new();
+        for mut seg in sess.segments.drain(..) {
+            let _ = seg.writer.flush();
+            drop(seg.writer);
+            let dur = seg.end_ts.duration_since(seg.start_ts).as_secs_f64().max(0.05);
+            if seg.frame_count > 0 && fs::metadata(&seg.path).map(|m| m.len()).unwrap_or(0) > 0 {
+                seg_infos.push((seg.path, seg.frame_count, dur));
+            } else {
+                let _ = fs::remove_file(&seg.path);
+            }
+        }
+
+        let cleanup_all = |segs: &[(PathBuf, u64, f64)], a_tmp: &Path, extras: &[PathBuf]| {
+            for (p, _, _) in segs {
+                let _ = fs::remove_file(p);
+            }
+            let _ = fs::remove_file(a_tmp);
+            for p in extras {
+                let _ = fs::remove_file(p);
+            }
         };
 
-        if sess.frame_count == 0 {
-            cleanup(&sess.video_tmp, &sess.audio_tmp);
+        if seg_infos.is_empty() {
+            cleanup_all(&seg_infos, &sess.audio_tmp, &[]);
             let err = "No video keyframe captured yet.".to_string();
             *self.last_error.lock().unwrap() = Some(err.clone());
             return Err(err);
         }
 
-        let fps = (sess.frame_count as f64 / elapsed).clamp(15.0, 60.0);
-        let fps_str = format!("{fps:.2}");
-        let mut cmd = Command::new("ffmpeg");
+        let mut extras: Vec<PathBuf> = Vec::new();
+        let has_audio = sess.audio_bytes > 0 && sess.audio_tmp.exists();
+
+        if seg_infos.len() == 1 {
+            // Fast path: single orientation, zero re-encoding needed!
+            let (ref v_path, frames, dur) = seg_infos[0];
+            let fps = (frames as f64 / dur).clamp(15.0, 60.0);
+            let fps_str = format!("{fps:.3}");
+            let mut cmd = hidden_ffmpeg();
+            cmd.args([
+                "-y",
+                "-loglevel",
+                "error",
+                "-fflags",
+                "+genpts",
+                "-r",
+                &fps_str,
+                "-f",
+                "h264",
+                "-i",
+                &v_path.to_string_lossy(),
+            ]);
+            if has_audio {
+                cmd.args([
+                    "-f",
+                    "s16le",
+                    "-ar",
+                    "44100",
+                    "-ac",
+                    "2",
+                    "-i",
+                    &sess.audio_tmp.to_string_lossy(),
+                    "-c:v",
+                    "copy",
+                    "-c:a",
+                    "aac",
+                    "-b:a",
+                    "128k",
+                    "-af",
+                    "aresample=async=1",
+                ]);
+            } else {
+                cmd.args(["-c:v", "copy"]);
+            }
+            cmd.args(["-movflags", "+faststart", &sess.output_path.to_string_lossy()])
+                .stdout(Stdio::null())
+                .stderr(Stdio::piped());
+            let out = cmd.output().map_err(|e| {
+                cleanup_all(&seg_infos, &sess.audio_tmp, &extras);
+                e.to_string()
+            })?;
+            cleanup_all(&seg_infos, &sess.audio_tmp, &extras);
+            if !out.status.success() || !sess.output_path.exists() {
+                let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                let msg = if err.is_empty() { "ffmpeg remux failed".to_string() } else { err };
+                *self.last_error.lock().unwrap() = Some(msg.clone());
+                return Err(msg);
+            }
+            return Ok(Some(sess.output_path));
+        }
+
+        // Rotation path: normalize every segment to the first segment's dimensions so NOTHING goes blank!
+        let (target_w, target_h) = probe_video_size(&seg_infos[0].0).unwrap_or((1280, 720));
+        let target_w = (target_w / 2) * 2;
+        let target_h = (target_h / 2) * 2;
+        let mut norm_mp4s: Vec<PathBuf> = Vec::new();
+        for (idx, (seg_path, frames, dur)) in seg_infos.iter().enumerate() {
+            let norm_path = sess.output_path.with_extension(format!("norm{idx}.tmp.mp4"));
+            extras.push(norm_path.clone());
+            let fps = (*frames as f64 / *dur).clamp(15.0, 60.0);
+            let fps_str = format!("{fps:.3}");
+            let vf = format!(
+                "scale={target_w}:{target_h}:force_original_aspect_ratio=decrease,\
+                 pad={target_w}:{target_h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1"
+            );
+            let out = hidden_ffmpeg()
+                .args([
+                    "-y",
+                    "-loglevel",
+                    "error",
+                    "-fflags",
+                    "+genpts",
+                    "-r",
+                    &fps_str,
+                    "-f",
+                    "h264",
+                    "-i",
+                    &seg_path.to_string_lossy(),
+                    "-vf",
+                    &vf,
+                    "-r",
+                    "30",
+                    "-c:v",
+                    "libx264",
+                    "-preset",
+                    "ultrafast",
+                    "-crf",
+                    "21",
+                    "-pix_fmt",
+                    "yuv420p",
+                    &norm_path.to_string_lossy(),
+                ])
+                .stdout(Stdio::null())
+                .stderr(Stdio::piped())
+                .output();
+            if let Ok(o) = out {
+                if o.status.success() && norm_path.exists() {
+                    norm_mp4s.push(norm_path);
+                }
+            }
+        }
+
+        if norm_mp4s.is_empty() {
+            cleanup_all(&seg_infos, &sess.audio_tmp, &extras);
+            let err = "Could not normalize rotated video segments.".to_string();
+            *self.last_error.lock().unwrap() = Some(err.clone());
+            return Err(err);
+        }
+
+        let list_path = sess.output_path.with_extension("concat.tmp.txt");
+        extras.push(list_path.clone());
+        let mut list_txt = String::new();
+        for p in &norm_mp4s {
+            let escaped = p.to_string_lossy().replace('\'', "'\\''");
+            list_txt.push_str(&format!("file '{escaped}'\n"));
+        }
+        let _ = fs::write(&list_path, list_txt);
+
+        let mut cmd = hidden_ffmpeg();
         cmd.args([
             "-y",
             "-loglevel",
             "error",
-            "-fflags",
-            "+genpts",
-            "-r",
-            &fps_str,
             "-f",
-            "h264",
+            "concat",
+            "-safe",
+            "0",
             "-i",
-            &sess.video_tmp.to_string_lossy(),
+            &list_path.to_string_lossy(),
         ]);
-        if sess.audio_bytes > 0 {
+        if has_audio {
             cmd.args([
                 "-f",
                 "s16le",
@@ -231,34 +488,24 @@ impl Recorder {
                 "aac",
                 "-b:a",
                 "128k",
+                "-af",
+                "aresample=async=1",
             ]);
         } else {
             cmd.args(["-c:v", "copy"]);
         }
-        cmd.args([
-            "-movflags",
-            "+faststart",
-            &sess.output_path.to_string_lossy(),
-        ])
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped());
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            cmd.creation_flags(CREATE_NO_WINDOW);
-        }
+        cmd.args(["-movflags", "+faststart", &sess.output_path.to_string_lossy()])
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+
         let out = cmd.output().map_err(|e| {
-            cleanup(&sess.video_tmp, &sess.audio_tmp);
+            cleanup_all(&seg_infos, &sess.audio_tmp, &extras);
             e.to_string()
         })?;
-        cleanup(&sess.video_tmp, &sess.audio_tmp);
+        cleanup_all(&seg_infos, &sess.audio_tmp, &extras);
         if !out.status.success() || !sess.output_path.exists() {
             let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
-            let msg = if err.is_empty() {
-                "ffmpeg remux failed".to_string()
-            } else {
-                err
-            };
+            let msg = if err.is_empty() { "ffmpeg concat failed".to_string() } else { err };
             *self.last_error.lock().unwrap() = Some(msg.clone());
             return Err(msg);
         }

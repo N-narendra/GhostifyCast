@@ -1,6 +1,6 @@
 {
-  "version": "1.3.2",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.3.2.exe",
+  "version": "1.3.3",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.3.3.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Added Copy, Cut, Share, Properties (Info), and Delete actions to every screenshot & recording in Captures."
+  "notes": "Fixed recording going blank/glitched on portrait <-> landscape rotation and eliminated audio delay/drift in MP4 recordings."
 }

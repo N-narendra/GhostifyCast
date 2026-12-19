@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.3.3] — 2026-12-19
+### Fixed
+- **Rotation-Safe MP4 Recording:** Automatically splits H.264 segments whenever the phone rotates between portrait and landscape mid-recording, normalizing and concatenating them cleanly (`scale + pad`) so videos never turn blank or glitched.
+- **Audio/Video Sync & Delay Fix:** Audio capture now starts only once the first video keyframe is written (both start at `t = 0.000s`), with `aresample=async=1` and per-segment frame-rate calculation to prevent audio drift/lag.
+
 ## [1.3.2] — 2026-12-19
 ### Added
 - **Captures File Actions:** Every screenshot and MP4 recording card now includes **Copy**, **Cut** (native Windows clipboard), **Share** (reveal in Explorer), **Info** (File Properties modal with preview, type, size, date & path), and **Delete** (with confirmation).
