@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GhostifyCast</title>
+  <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
+  <link rel="stylesheet" href="/ui/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Slim Clean Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <button class="nav-btn menu-toggle" id="btnSidebarToggle" title="Expand menu">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <span class="nav-label">Menu</span>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" data-view="mirror" title="Cast Screen">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="3"/><path d="M8 20h8M12 16v4"/></svg>
+          <span class="nav-label">Cast</span>
+        </button>
+        <button class="nav-btn" data-view="vcam" title="Virtual Camera (OBS / Discord)">
+          <svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-3v10l-6-3z"/></svg>
+          <span class="nav-label">Virtual Cam</span>
+        </button>
+        <button class="nav-btn" data-view="captures" title="Screenshots & Videos">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m21 15-4.5-4.5L7 19"/></svg>
+          <span class="nav-label">Captures</span>
+        </button>
+        <button class="nav-btn" data-view="sources" title="Devices & Wireless ADB">
+          <svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+          <span class="nav-label">Devices</span>
+        </button>
+        <button class="nav-btn" data-view="drivers" title="USB Drivers">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-3-3m3 3 3-3M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>
+          <span class="nav-label">USB Drivers</span>
+        </button>
+        <button class="nav-btn" data-view="apk" title="Phone App">
+          <svg viewBox="0 0 24 24"><rect x="5" y="9" width="14" height="11" rx="3"/><path d="M8 9V7a4 4 0 0 1 8 0v2M9 14h.01M15 14h.01"/></svg>
+          <span class="nav-label">Phone App</span>
+        </button>
+        <button class="nav-btn" data-view="settings" title="Settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="nav-label">Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button class="nav-btn" data-view="legal" title="Terms & Privacy">
+          <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span class="nav-label">Terms &amp; Privacy</span>
+        </button>
+        <button class="nav-btn" id="btnAbout" title="About">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <span class="nav-label">About</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-col">
+      <!-- Sleek Top Window Bar -->
+      <header class="topbar pywebview-drag-region">
+        <div class="brand">
+          <span class="brand-mark has-logo">
+            <img src="/ui/assets/ghostify-icon.png" alt="GhostifyCast" />
+          </span>
+          <span class="brand-name">Ghostify<span class="brand-accent">Cast</span></span>
+          <span class="status-pill" id="headerStatus">
+            <span class="dot"></span>
+            <span id="headerStatusText">Ready</span>
+          </span>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="icon-btn" id="btnTheme" title="Light / Dark theme">
+            <svg viewBox="0 0 24 24" id="themeIcon"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+          <button class="primary-pill" id="btnPrimaryAction">Start Mirroring</button>
+          <div class="win-controls">
+            <button class="win-btn" id="winMin" title="Minimize">—</button>
+            <button class="win-btn" id="winMax" title="Maximize">□</button>
+            <button class="win-btn close" id="winClose" title="Close">×</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Clean Minimal Action Bar -->
+      <div class="toolbar-strip">
+        <div class="mode-segment" role="group" aria-label="Connection Mode">
+          <button class="seg-btn active" data-action="mode-aoa" id="pillAoa" title="USB without USB Debugging">USB</button>
+          <button class="seg-btn" data-action="mode-wifi" id="pillWifi" title="Wireless Wi-Fi Cast">Wi-Fi</button>
+          <button class="seg-btn" data-action="mode-adb" id="pillAdb" title="USB Debugging (scrcpy)">ADB</button>
+        </div>
+
+        <span class="toolbar-sep"></span>
+
+        <button class="tool-pill" id="btnScreenshot" title="Save PNG screenshot">
+          <svg viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3"/></svg>
+          <span>Shot</span>
+        </button>
+        <button class="tool-pill" id="btnRecord" title="Record MP4 video with audio">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+          <span id="recordLabel">Record</span>
+        </button>
+        <button class="tool-pill" id="btnVcamToggle" title="Toggle Virtual Camera for OBS & apps">
+          <svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>
+          <span id="vcamPillLabel">Virtual Cam</span>
+        </button>
+
+        <span class="toolbar-sep"></span>
+
+        <button class="tool-pill icon-compact" id="btnMute" title="Mute / Unmute audio">
+          <svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <span id="muteLabel">Audio</span>
+        </button>
+        <button class="tool-pill icon-compact active" id="btnStayAwake" title="Keep PC & Phone screen awake (no lock disconnect)">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <span id="stayAwakeLabel">Stay Awake</span>
+        </button>
+        <button class="tool-pill icon-compact" id="btnRotate" title="Rotate preview 90°">
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+        </button>
+        <button class="tool-pill icon-compact" id="btnPin" title="Keep window on top">
+          <svg viewBox="0 0 24 24"><path d="m12 17-5 3 1-5-4-4 5-.5L12 6l3 4.5 5 .5-4 4 1 5z"/></svg>
+        </button>
+        <button class="tool-pill icon-compact" id="btnFullscreen" title="Fullscreen">
+          <svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg>
+        </button>
+      </div>
+
+      <!-- Main Views -->
+      <main class="content">
+        <!-- 1. CAST STAGE (Simple Hero Screen) -->
+        <section class="view active" id="view-mirror">
+          <div class="stage" id="mirrorStage">
+            <canvas id="videoCanvas"></canvas>
+
+            <div class="empty-state" id="emptyState">
+              <div class="hero-glow"></div>
+              <div class="phone-badge mascot-badge">
+                <img src="/ui/assets/ghostify-logo.png" alt="GhostifyCast" class="mascot-img" />
+              </div>
+              <h2>Ready to <span class="brand-accent">cast</span></h2>
+              <p class="empty-sub">Connect your Android phone over USB or Wi-Fi to mirror in HD at 60 FPS.</p>
+
+              <div class="mode-cards">
+                <article class="mode-card featured">
+                  <div class="card-badge">Recommended</div>
+                  <div class="card-title">
+                    <span class="card-ic ic-bg-blue">
+                      <svg class="ic-blue" viewBox="0 0 24 24"><path d="M12 3v18M8 7l4-4 4 4M7 15a5 5 0 0 0 10 0"/></svg>
+                    </span>
+                    USB Plug &amp; Play
+                  </div>
+                  <p>No USB Debugging needed. Plug in your cable and open the app.</p>
+                  <button class="card-btn primary-soft" data-hero-action="start-aoa">Start USB Cast</button>
+                </article>
+
+                <article class="mode-card">
+                  <div class="card-title">
+                    <span class="card-ic ic-bg-sky">
+                      <svg class="ic-sky" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14 0M8.5 16a6 6 0 0 1 7 0M12 20h.01"/></svg>
+                    </span>
+                    Wi-Fi Cast
+                  </div>
+                  <p>Wireless casting on the same Wi-Fi network.</p>
+                  <div class="meta-chip" id="emptyWifiInfo">Scanning LAN…</div>
+                </article>
+
+                <article class="mode-card">
+                  <div class="card-title">
+                    <span class="card-ic ic-bg-green">
+                      <svg class="ic-emerald" viewBox="0 0 24 24"><path d="M12 2v14m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+                    </span>
+                    USB Debug (scrcpy)
+                  </div>
+                  <p>Classic ADB mode with mouse &amp; keyboard control.</p>
+                  <button class="card-btn" data-goto="sources">Open Devices</button>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. VIRTUAL CAMERA (Clean & Simple + Collapsible Fine-Tune) -->
+        <section class="view" id="view-vcam">
+          <div class="panel-header">
+            <div>
+              <h2>Virtual Camera</h2>
+              <p>Use your phone as a live webcam in OBS Studio, Discord, Zoom, and Meet.</p>
+            </div>
+            <button class="primary-pill" id="btnVcamStartStop">Start Virtual Cam</button>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-card"><span>Status</span><strong id="vcamStatState">Stopped</strong></div>
+            <div class="stat-card"><span>Camera Name</span><strong id="vcamStatDevice">—</strong></div>
+            <div class="stat-card"><span>Source → Output</span><strong id="vcamStatSource">—</strong></div>
+            <div class="stat-card"><span>Speed</span><strong id="vcamStatFps">0 fps</strong></div>
+          </div>
+
+          <div class="notice-banner mt row-between" id="vcamNameNotice">
+            <span><strong>Custom OBS Name:</strong> Register <strong>GhostifyCast Virtual Camera</strong> once so it's easy to find in OBS, Discord &amp; Zoom.</span>
+            <button class="primary-pill" id="btnVcamInstall">Install Now</button>
+          </div>
+
+          <div class="panel-card mt">
+            <h3>Quick Fix</h3>
+            <div class="vcam-chip-row">
+              <button class="tool-pill" id="vcamPresetLandscape">16:9 Game Fill</button>
+              <button class="tool-pill" id="vcamPresetUnsquish">Fix Squish (20:9)</button>
+              <button class="tool-pill" id="vcamPresetPortrait">Portrait (9:16)</button>
+              <button class="tool-pill" id="vcamPresetBlur">Blur Background</button>
+              <button class="tool-pill" id="vcamPause">Freeze Frame</button>
+              <button class="tool-pill accent-ghost" id="vcamResync">Re-Sync</button>
+            </div>
+          </div>
+
+          <div class="panel-card mt">
+            <h3>Output Settings</h3>
+            <div class="grid-3">
+              <div class="form-row">
+                <label>Resolution</label>
+                <select id="vcamResolution">
+                  <option value="1280x720">1280 × 720 (HD)</option>
+                  <option value="1920x1080">1920 × 1080 (Full HD)</option>
+                  <option value="720x1280">720 × 1280 (Portrait)</option>
+                  <option value="1080x1920">1080 × 1920 (Portrait HD)</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>Aspect Ratio</label>
+                <select id="vcamAspect">
+                  <option value="auto">Auto (Native)</option>
+                  <option value="16:9">16:9 (Game)</option>
+                  <option value="20:9">20:9 (Wide Phone)</option>
+                  <option value="16:10">16:10 (Tablet)</option>
+                  <option value="4:3">4:3</option>
+                  <option value="9:16">9:16 (Portrait)</option>
+                  <option value="9:20">9:20 (Tall)</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>Fit Mode</label>
+                <select id="vcamFit">
+                  <option value="fit">Fit (Full Screen)</option>
+                  <option value="fill">Fill (No Bars)</option>
+                  <option value="stretch">Stretch</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>Background Fill</label>
+                <select id="vcamBgMode">
+                  <option value="black">Black</option>
+                  <option value="blur">Blurred Fill</option>
+                  <option value="green">Green Screen</option>
+                  <option value="navy">Dark Blue</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>Frame Rate</label>
+                <select id="vcamFps">
+                  <option value="30">30 FPS</option>
+                  <option value="60">60 FPS</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>Camera Backend</label>
+                <select id="vcamBackend">
+                  <option value="auto">Auto (GhostifyCast → OBS)</option>
+                  <option value="unitycapture">GhostifyCast Virtual Camera</option>
+                  <option value="obs">OBS Virtual Camera</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <details class="panel-card mt advanced-box">
+            <summary>Fine-Tune (Flip, Rotate, Crop, Zoom &amp; Color)</summary>
+            <div class="grid-2 mt-sm">
+              <div>
+                <div class="vcam-chip-row">
+                  <button class="tool-pill" id="vcamMirrorH">Mirror H</button>
+                  <button class="tool-pill" id="vcamFlipV">Flip V</button>
+                </div>
+                <div class="form-row mt-sm">
+                  <label>Rotation</label>
+                  <div class="vcam-chip-row" id="vcamRotGroup">
+                    <button class="tool-pill active" data-rot="0">0°</button>
+                    <button class="tool-pill" data-rot="90">90°</button>
+                    <button class="tool-pill" data-rot="180">180°</button>
+                    <button class="tool-pill" data-rot="270">270°</button>
+                  </div>
+                </div>
+                <div class="form-row mt-sm">
+                  <label>Zoom <strong id="vcamZoomVal">100%</strong></label>
+                  <input type="range" id="vcamZoom" min="50" max="200" step="5" value="100" />
+                </div>
+                <div class="form-row">
+                  <label>Brightness <strong id="vcamBrightVal">0</strong></label>
+                  <input type="range" id="vcamBrightness" min="-80" max="80" step="2" value="0" />
+                </div>
+                <div class="form-row">
+                  <label>Contrast <strong id="vcamContrastVal">1.00</strong></label>
+                  <input type="range" id="vcamContrast" min="0.5" max="2.0" step="0.05" value="1.0" />
+                </div>
+              </div>
+              <div>
+                <div class="grid-2 compact-grid">
+                  <div class="form-row">
+                    <label>Crop Top <strong id="vcamCropTopVal">0%</strong></label>
+                    <input type="range" id="vcamCropTop" min="0" max="40" step="1" value="0" />
+                  </div>
+                  <div class="form-row">
+                    <label>Crop Bottom <strong id="vcamCropBottomVal">0%</strong></label>
+                    <input type="range" id="vcamCropBottom" min="0" max="40" step="1" value="0" />
+                  </div>
+                  <div class="form-row">
+                    <label>Crop Left <strong id="vcamCropLeftVal">0%</strong></label>
+                    <input type="range" id="vcamCropLeft" min="0" max="40" step="1" value="0" />
+                  </div>
+                  <div class="form-row">
+                    <label>Crop Right <strong id="vcamCropRightVal">0%</strong></label>
+                    <input type="range" id="vcamCropRight" min="0" max="40" step="1" value="0" />
+                  </div>
+                </div>
+                <div class="btn-row mt-sm">
+                  <button class="card-btn" id="vcamResetAdj">Reset Adjustments</button>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <div class="panel-card mt">
+            <h3>Using in OBS Studio</h3>
+            <div class="kv-list">
+              <div><span>OBS Studio</span><strong>Sources → + → Video Capture Device → <span id="vcamGuideName">“GhostifyCast Virtual Camera”</span></strong></div>
+              <div><span>Discord / Zoom</span><strong>Video Settings → Camera → select the same camera name</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. CAPTURES -->
+        <section class="view" id="view-captures">
+          <div class="panel-header">
+            <div>
+              <h2>Captures</h2>
+              <p id="capturesFolderText">Your saved screenshots and MP4 recordings.</p>
+            </div>
+            <div class="btn-row">
+              <button class="card-btn" id="btnOpenCaptures">Open Folder</button>
+              <button class="primary-pill" id="btnRefreshCaptures">Refresh</button>
+            </div>
+          </div>
+          <div id="capturesGrid" class="captures-grid"></div>
+        </section>
+
+        <!-- 4. DEVICES (ADB / scrcpy) -->
+        <section class="view" id="view-sources">
+          <div class="panel-header">
+            <div>
+              <h2>Devices</h2>
+              <p>Connect over USB No-Debug or classic ADB / scrcpy mode.</p>
+            </div>
+            <button class="primary-pill" id="btnRefreshAdb">Refresh</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel-card">
+              <h3>USB Plug &amp; Play (No Debugging)</h3>
+              <p class="meta-line" id="aoaStatusText">Checking USB support…</p>
+              <div class="btn-row mt-sm">
+                <button class="primary-pill" id="btnAoaStart">Start USB Cast</button>
+                <button class="card-btn" id="btnAoaStop">Stop</button>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <h3>Wireless ADB Connect</h3>
+              <div class="form-row">
+                <input type="text" id="adbConnectAddr" placeholder="IP:PORT (e.g. 192.168.0.249:5555)" />
+                <button class="card-btn mt-sm" id="btnAdbConnect">Connect</button>
+              </div>
+              <details class="mt-sm">
+                <summary class="mini-summary">First-time pairing code</summary>
+                <div class="form-inline mt-sm">
+                  <input type="text" id="adbPairAddr" placeholder="Pairing IP:PORT" />
+                  <input type="text" id="adbPairCode" placeholder="6-digit code" class="short" />
+                  <button class="card-btn" id="btnAdbPair">Pair</button>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <div class="panel-card mt">
+            <div class="row-between">
+              <h3>Connected ADB Devices</h3>
+              <span class="meta-line" id="adbToolStatus">Checking scrcpy…</span>
+            </div>
+            <div id="adbDeviceList" class="device-list"></div>
+            <pre class="console-box" id="adbOutput"></pre>
+          </div>
+        </section>
+
+        <!-- 5. USB DRIVERS -->
+        <section class="view" id="view-drivers">
+          <div class="panel-header">
+            <div>
+              <h2>USB Drivers</h2>
+              <p>Check whether Windows sees your phone properly for USB casting.</p>
+            </div>
+            <button class="primary-pill" id="btnScanDrivers">Scan Drivers</button>
+          </div>
+
+          <div class="stat-grid" id="driverStats"></div>
+
+          <div class="panel-card mt">
+            <h3>Detected Phones &amp; USB Devices</h3>
+            <div id="driverDevicesTable" class="table-wrap"></div>
+          </div>
+
+          <details class="panel-card mt advanced-box">
+            <summary>Supported Windows Drivers (Reference)</summary>
+            <div id="supportedDriversList" class="grid-2 mt-sm"></div>
+            <div class="notice-banner mt-sm">
+              Never replace composite (<code>usbccgp</code>) or Samsung <code>dg_ssudbus</code> drivers with Zadig.
+            </div>
+          </details>
+        </section>
+
+        <!-- 6. PHONE APP -->
+        <section class="view" id="view-apk">
+          <div class="panel-header">
+            <div>
+              <h2>Phone App</h2>
+              <p>Install the GhostifyCast APK on Android for USB No-Debug &amp; Wi-Fi casting with auto-updates.</p>
+            </div>
+            <button class="primary-pill" id="btnOpenApkFolder">Open APK Folder</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel-card">
+              <h3>Connection Info</h3>
+              <div class="kv-list" id="networkInfoList"></div>
+            </div>
+            <div class="panel-card">
+              <h3>Quick Setup</h3>
+              <div class="kv-list">
+                <div><span>1. Install</span><strong>Install GhostifyCast APK on your phone</strong></div>
+                <div><span>2. USB Cast</span><strong>Plug USB cable → click Start Mirroring → tap Allow</strong></div>
+                <div><span>3. Wi-Fi Cast</span><strong>Same Wi-Fi → tap Start Wi-Fi Cast on phone</strong></div>
+                <div><span>4. Updates</span><strong>Tap Update in the phone app to update over Wi-Fi</strong></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. SETTINGS -->
+        <section class="view" id="view-settings">
+          <div class="panel-header">
+            <div>
+              <h2>Settings</h2>
+              <p>Tune quality, audio, and appearance.</p>
+            </div>
+            <button class="primary-pill" id="btnSaveSettings">Save Changes</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel-card">
+              <h3>Quality &amp; Audio</h3>
+              <div class="form-row">
+                <label>Resolution (Long Edge)</label>
+                <select id="setResolution">
+                  <option value="1080">720p Fast (1072px)</option>
+                  <option value="1600">Balanced HD (1600px · Cool)</option>
+                  <option value="1920">High HD (1920px)</option>
+                  <option value="2560">Native Max (2400px)</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>Frame Rate</label>
+                <select id="setFps">
+                  <option value="30">30 FPS (Cooler)</option>
+                  <option value="60">60 FPS (Smooth)</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>Bitrate (Mbps)</label>
+                <input type="number" id="setBitrate" min="1" max="50" value="10" />
+              </div>
+              <label class="check-row"><input type="checkbox" id="setAudio" /> Forward phone audio (44.1 kHz stereo)</label>
+              <label class="check-row"><input type="checkbox" id="setStayAwake" /> Keep phone awake (ADB)</label>
+              <label class="check-row"><input type="checkbox" id="setScreenOff" /> Turn phone screen off (ADB)</label>
+            </div>
+
+            <div class="panel-card">
+              <h3>Appearance &amp; Tools</h3>
+              <div class="form-row">
+                <label>Theme</label>
+                <select id="setTheme">
+                  <option value="light">Light Studio</option>
+                  <option value="dark">Dark Studio</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>USB Mode Profile</label>
+                <select id="setAoaProfile">
+                  <option value="ghostifycast">GhostifyCast APK</option>
+                  <option value="generic_aoa">Generic AOA</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>Custom scrcpy Folder (optional)</label>
+                <input type="text" id="setScrcpyDir" placeholder="Auto-detect" />
+              </div>
+              <div class="btn-row mt-sm">
+                <button class="card-btn" id="btnSelfTest">
+                  <span id="selfTestLabel">Test Feed</span>
+                </button>
+                <button class="card-btn" id="btnRunSetupWizard">Run Setup Wizard</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card mt">
+            <div class="row-between">
+              <h3>Your System Capabilities</h3>
+              <span class="badge ok" id="hwRecommendedBadge">Checking…</span>
+            </div>
+            <div class="kv-list" id="hwCapsList">
+              <div><span>Status</span><strong>Detecting hardware…</strong></div>
+            </div>
+            <p class="meta-line mt-sm" id="hwCapsNote">Runs natively on 64-bit Intel &amp; AMD Windows PCs. WebCodecs auto-picks hardware decoding with software fallback.</p>
+          </div>
+
+          <div class="panel-card mt">
+            <div class="row-between">
+              <div>
+                <h3>Software Updates</h3>
+                <p class="meta-line" id="appUpdateStatus">Current version: v1.2.6</p>
+              </div>
+              <span class="badge ok" id="appVersionBadge">v1.2.6</span>
+            </div>
+            <div class="form-row mt-sm">
+              <label>Update Manifest URL (optional — GitHub Releases JSON / HTTPS)</label>
+              <input type="text" id="setUpdateUrl" placeholder="https://.../windows-latest.json" />
+            </div>
+            <div class="btn-row mt-sm">
+              <button class="primary-pill" id="btnCheckAppUpdate">Check for Updates</button>
+              <button class="card-btn" id="btnDownloadAppUpdate" style="display:none">Download Update</button>
+            </div>
+          </div>
+
+          <details class="panel-card mt advanced-box">
+            <summary>Activity Log</summary>
+            <div id="logBox" class="console-box tall mt-sm"></div>
+          </details>
+        </section>
+
+        <!-- 8. TERMS & PRIVACY -->
+        <section class="view" id="view-legal">
+          <div class="panel-header">
+            <div>
+              <h2>Terms &amp; Privacy</h2>
+              <p>Clear summary of how GhostifyCast handles your device, media, and local data.</p>
+            </div>
+            <span class="badge ok" id="legalConsentBadge">Consent Required</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel-card">
+              <h3>Privacy Policy</h3>
+              <div class="kv-list">
+                <div><span>Data Processing</span><strong>100% local on your PC &amp; Wi-Fi LAN</strong></div>
+                <div><span>Cloud Servers</span><strong>None — zero external streaming relay</strong></div>
+                <div><span>Analytics &amp; Ads</span><strong>None — no tracking or telemetry sold</strong></div>
+                <div><span>Screen &amp; Audio</span><strong>Captured only when you explicitly start casting</strong></div>
+                <div><span>Device Telemetry</span><strong>Battery %, charging &amp; temperature shown locally</strong></div>
+                <div><span>Saved Files</span><strong>Stored only in local GhostifyCast/captures/</strong></div>
+                <div><span>App Updates</span><strong>Served from your PC (or your chosen HTTPS URL)</strong></div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <h3>Terms of Use</h3>
+              <div class="legal-copy">
+                <p><strong>1. Authorized Use:</strong> Only mirror, record, or broadcast Android devices and content that you own or have explicit permission to access.</p>
+                <p><strong>2. Third-Party Content:</strong> Some apps and games restrict screen or audio capture (DRM). You are responsible for complying with applicable laws and platform terms.</p>
+                <p><strong>3. Local Responsibility:</strong> Recordings, screenshots, and OBS Virtual Camera output stay on your device. Manage and share them responsibly.</p>
+                <p><strong>4. As-Is Software:</strong> GhostifyCast is provided “as is” without warranty of uninterrupted operation or compatibility with every Android OEM.</p>
+                <p><strong>5. Virtual Camera &amp; Drivers:</strong> Optional components (OBS Virtual Camera / Unity Capture / scrcpy) remain subject to their respective open-source licenses.</p>
+              </div>
+              <div class="btn-row mt-sm">
+                <button class="primary-pill" id="btnLegalAccept">I Agree to Terms &amp; Privacy</button>
+                <button class="card-btn" id="btnLegalRevoke">Reset Consent</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Minimal Bottom Status Bar -->
+      <footer class="statusbar">
+        <span><strong id="statRes">—</strong></span>
+        <span><strong id="statFps">—</strong> FPS</span>
+        <span><strong id="statLat">—</strong> ms</span>
+        <span class="temp-chip" id="statTempWrap" title="Device temperature & battery">Temp <strong id="statTemp">—</strong></span>
+        <span id="statCpuWrap" title="Windows CPU usage">CPU <strong id="statCpu">—</strong></span>
+        <span id="statRamWrap" title="Windows RAM usage">RAM <strong id="statRam">—</strong></span>
+        <span>Audio <strong id="statAudio">44.1 · 2ch</strong></span>
+        <span>Mode <strong id="statMode">—</strong></span>
+        <span class="push-right"><strong id="statCodec">H.264</strong></span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="toast-stack"></div>
+
+  <!-- First-Run Startup Setup Wizard -->
+  <div class="wizard-backdrop" id="setupWizard">
+    <div class="wizard-card">
+      <div class="wizard-top">
+        <div class="wizard-brand">
+          <img src="/ui/assets/ghostify-logo.png" alt="GhostifyCast" />
+          <span>Ghostify<span class="brand-accent">Cast</span> Setup</span>
+        </div>
+        <div class="wizard-dots" id="wizardDots">
+          <span class="w-dot active" data-wstep="0"></span>
+          <span class="w-dot" data-wstep="1"></span>
+          <span class="w-dot" data-wstep="2"></span>
+          <span class="w-dot" data-wstep="3"></span>
+        </div>
+        <button class="wizard-skip" id="btnWizardSkip">Skip</button>
+      </div>
+
+      <!-- Step 1: Welcome -->
+      <div class="wizard-step active" data-step="0">
+        <div class="wizard-hero">
+          <div class="wizard-logo-wrap">
+            <img src="/ui/assets/ghostify-logo.png" alt="GhostifyCast" />
+          </div>
+          <h2>Welcome to <span class="brand-accent">GhostifyCast</span></h2>
+          <p>Cast your Android screen &amp; audio to Windows with ultra-low latency — no cloud, no USB Debugging required.</p>
+          <div class="wizard-pills">
+            <span>USB Plug &amp; Play</span>
+            <span>Wi-Fi HD Cast</span>
+            <span>OBS Virtual Cam</span>
+            <span>MP4 Record</span>
+          </div>
+          <label class="consent-row mt">
+            <input type="checkbox" id="chkWizardConsent" />
+            <span>I agree to the <a href="#" id="linkWizardTerms">Terms of Use</a> &amp; <a href="#" id="linkWizardPrivacy">Privacy Policy</a> (100% local, zero cloud tracking).</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Step 2: Drivers & Components -->
+      <div class="wizard-step" data-step="1">
+        <div class="wizard-step-head">
+          <div>
+            <h3>Install Required Drivers &amp; Tools</h3>
+            <p>GhostifyCast checks everything your PC needs for smooth casting and OBS Virtual Camera.</p>
+          </div>
+          <button class="card-btn" id="btnWizardRecheck">Re-check</button>
+        </div>
+        <div class="notice-banner mt-sm" id="wizardHwBanner" style="margin-bottom:10px;display:none"></div>
+        <div class="setup-list" id="wizardChecksList">
+          <div class="meta-line">Scanning your system…</div>
+        </div>
+      </div>
+
+      <!-- Step 3: Quick Tutorial -->
+      <div class="wizard-step" data-step="2">
+        <div class="wizard-step-head">
+          <div>
+            <h3>Quick Tutorial — How to Use</h3>
+            <p>Get streaming in under 30 seconds in 3 easy steps.</p>
+          </div>
+        </div>
+        <div class="tutorial-grid">
+          <div class="tut-card">
+            <span class="tut-num">1</span>
+            <h4>Install the Phone App</h4>
+            <p>Open this link on your Android phone browser (same Wi-Fi) or grab the APK file:</p>
+            <div class="tut-chip" id="wizardApkUrl">http://127.0.0.1:53543/</div>
+            <button class="card-btn mt-sm" id="btnWizardOpenApk">Open APK Folder</button>
+          </div>
+          <div class="tut-card">
+            <span class="tut-num">2</span>
+            <h4>Connect Your Phone</h4>
+            <p><strong>USB (Best):</strong> Plug in cable → select <strong>USB</strong> → click <strong>Start Mirroring</strong> → tap Allow.<br/><br/><strong>Wi-Fi:</strong> Same Wi-Fi → select <strong>Wi-Fi</strong> → click <strong>Start Mirroring</strong>.</p>
+          </div>
+          <div class="tut-card">
+            <span class="tut-num">3</span>
+            <h4>Stream &amp; Record</h4>
+            <p>Use <strong>Shot</strong>, <strong>Record</strong> (MP4 + audio), <strong>Stay Awake</strong>, and <strong>Virtual Cam</strong> for OBS, Discord, or Zoom. Live phone <strong>Temp</strong> shows at the bottom bar.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: Ready -->
+      <div class="wizard-step" data-step="3">
+        <div class="wizard-hero">
+          <div class="wizard-done-icon">✓</div>
+          <h2>You're all set!</h2>
+          <p id="wizardSummaryText">Everything is configured and ready. You can re-run this setup wizard anytime from Settings.</p>
+          <div class="wizard-pills">
+            <span>Local &amp; Private</span>
+            <span>60 FPS Ready</span>
+            <span>Auto-Updates Enabled</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="wizard-footer">
+        <button class="card-btn" id="btnWizardBack" style="visibility:hidden">← Back</button>
+        <span class="wizard-step-label" id="wizardStepLabel">Step 1 of 4</span>
+        <button class="primary-pill" id="btnWizardNext">Get Started →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terms & Privacy Quick Modal (accessible over Setup Wizard) -->
+  <div class="modal-backdrop" id="legalModal" style="z-index:1300">
+    <div class="modal" style="width:540px">
+      <div class="modal-head">
+        <div>
+          <h3>Terms of Use &amp; Privacy Policy</h3>
+          <small class="meta-line">Effective December 2026 · Local-Only Processing</small>
+        </div>
+      </div>
+      <div class="legal-copy modal-scroll">
+        <p><strong>Privacy:</strong> GhostifyCast streams screen video, internal audio, battery %, and device temperature <strong>directly between your Android phone and your PC</strong> over USB or your local Wi-Fi network. There is no cloud relay, no analytics, no ads, and no account required. Screenshots and MP4 recordings are saved solely in <code>GhostifyCast/captures/</code>.</p>
+        <p><strong>Permissions:</strong> Screen capture (<code>MediaProjection</code>), audio capture (<code>RECORD_AUDIO</code>), notifications, wake lock, and optional package install (for your own updates) are used strictly while you interact with the app.</p>
+        <p><strong>Terms:</strong> Use GhostifyCast only on devices and content you own or have permission to mirror/record. Software is provided “as is” under standard personal-use terms.</p>
+      </div>
+      <div class="btn-row end mt-sm">
+        <button class="card-btn" id="btnLegalModalClose">Close</button>
+        <button class="primary-pill" id="btnLegalModalAgree">I Agree</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto Update Available Popup -->
+  <div class="modal-backdrop" id="updateModal" style="z-index:1250">
+    <div class="modal" style="width:430px">
+      <div class="modal-head">
+        <img src="/ui/assets/ghostify-logo.png" alt="GhostifyCast" class="modal-logo" />
+        <div>
+          <h3 id="updateModalTitle">Update Available</h3>
+          <small class="meta-line" id="updateModalSub">A newer version of GhostifyCast is ready.</small>
+        </div>
+      </div>
+      <p id="updateModalNotes">Bug fixes and improvements.</p>
+      <div class="btn-row end mt-sm">
+        <button class="card-btn" id="btnUpdateModalLater">Later</button>
+        <button class="primary-pill" id="btnUpdateModalDownload">Download Update</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- About Modal -->
+  <div class="modal-backdrop" id="aboutModal">
+    <div class="modal">
+      <div class="modal-head">
+        <img src="/ui/assets/ghostify-logo.png" alt="GhostifyCast" class="modal-logo" />
+        <div>
+          <h3>Ghostify<span class="brand-accent">Cast</span> <span id="aboutVersionText">v1.2.6</span></h3>
+          <small class="meta-line">Android Casting Studio</small>
+        </div>
+      </div>
+      <p>Fast local Android screen &amp; audio casting over USB (no debugging required), Wi-Fi, or scrcpy — with built-in recording, screenshots, and OBS Virtual Camera.</p>
+      <div class="btn-row end mt-sm">
+        <button class="card-btn" id="btnAboutCheckUpdate">Check for Updates</button>
+        <button class="primary-pill" id="btnCloseAbout">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/ui/app.js"></script>
+</body>
+</html>

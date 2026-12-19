@@ -1,0 +1,1561 @@
+//! GhostifyCast — Ultra-low-latency native Rust Windows casting studio.
+//!
+//! Serves the existing GhostifyCast/ui/ web studio over 127.0.0.1:53542 with:
+//!   - Native multi-threaded USB No-Debug AOA (rusb + vendored libusb)
+//!   - Async Wi-Fi Cast server (UDP 53540, TCP 53541, prompt broadcast 53544)
+//!   - Read-only LAN APK Update Server (0.0.0.0:53543)
+//!   - Live device temperature & battery telemetry
+//!   - Zero-deadlock buffered H.264 + AAC MP4 recorder & PNG screenshot fallback
+//!   - Native Windows Stay Awake (SetThreadExecutionState + phone wake control)
+//!   - Silent background auto-update checks
+
+mod protocol;
+mod recorder;
+mod usb_aoa;
+mod wifi_server;
+
+use std::fs;
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use axum::body::Bytes;
+use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+use axum::extract::{DefaultBodyLimit, Path as AxumPath, Query, State};
+use axum::http::{header, HeaderMap, StatusCode};
+use axum::response::{Html, IntoResponse, Json, Response};
+use axum::routing::{get, post};
+use axum::Router;
+use base64::Engine;
+use chrono::Local;
+use futures_util::{SinkExt, StreamExt};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use tokio::sync::{broadcast, Mutex};
+use tower_http::services::ServeDir;
+
+use crate::protocol::{
+    has_key_nal, AUDIO_CHANNELS, AUDIO_SAMPLE_RATE, DEFAULT_HTTP_PORT, DISCOVERY_PORT,
+    STREAM_PORT, UPDATE_PORT, WS_TAG_AUDIO_PCM, WS_TAG_H264_DELTA, WS_TAG_H264_KEY,
+};
+use crate::recorder::Recorder;
+use crate::usb_aoa::{AoaEvent, UsbAoaManager};
+use crate::wifi_server::{
+    broadcast_wifi_prompt, get_local_ips, run_tcp_server, run_udp_discovery, WifiConfig, WifiHub,
+};
+
+const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[derive(Clone, Serialize, Deserialize)]
+struct LogEntry {
+    time: String,
+    level: String,
+    message: String,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+struct DeviceInfo {
+    id: String,
+    name: String,
+    mode: String,
+    #[serde(default)]
+    model_version: String,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+struct CastState {
+    streaming: bool,
+    mode: Option<String>,
+    device: Option<DeviceInfo>,
+    width: i32,
+    height: i32,
+    fps: f32,
+    latency_ms: i32,
+    audio_rate: u32,
+    audio_ch: u8,
+    codec: String,
+    temp_c: Option<f32>,
+    battery_pct: Option<i32>,
+    charging: bool,
+    cpu_pct: f64,
+    app_cpu_pct: f64,
+    ram_pct: f64,
+    ram_used_gb: f64,
+    ram_total_gb: f64,
+    app_ram_mb: f64,
+    recording: bool,
+    record_file: Option<String>,
+}
+
+impl Default for CastState {
+    fn default() -> Self {
+        Self {
+            streaming: false,
+            mode: None,
+            device: None,
+            width: 0,
+            height: 0,
+            fps: 0.0,
+            latency_ms: 0,
+            audio_rate: AUDIO_SAMPLE_RATE,
+            audio_ch: AUDIO_CHANNELS,
+            codec: "H.264".to_string(),
+            temp_c: None,
+            battery_pct: None,
+            charging: false,
+            cpu_pct: 0.0,
+            app_cpu_pct: 0.0,
+            ram_pct: 0.0,
+            ram_used_gb: 0.0,
+            ram_total_gb: 0.0,
+            app_ram_mb: 0.0,
+            recording: false,
+            record_file: None,
+        }
+    }
+}
+
+struct Metrics {
+    fps_counter: u32,
+    fps_window_start: Instant,
+    last_frame_ts: Option<Instant>,
+}
+
+struct AppState {
+    base_dir: PathBuf,
+    project_root: PathBuf,
+    ui_dir: PathBuf,
+    captures_dir: PathBuf,
+    settings_path: PathBuf,
+    settings: Mutex<Value>,
+    cast: std::sync::Mutex<CastState>,
+    metrics: std::sync::Mutex<Metrics>,
+    logs: std::sync::Mutex<Vec<LogEntry>>,
+    aoa: Mutex<UsbAoaManager>,
+    wifi_hub: Arc<WifiHub>,
+    wifi_cfg: Arc<Mutex<WifiConfig>>,
+    recorder: Arc<Recorder>,
+    ws_text_tx: broadcast::Sender<String>,
+    ws_bin_tx: broadcast::Sender<Bytes>,
+    pending_update: std::sync::Mutex<Option<Value>>,
+    http_port: u16,
+    hw_caps: Value,
+}
+
+impl AppState {
+    fn log(&self, msg: impl Into<String>, level: &str) {
+        let entry = LogEntry {
+            time: Local::now().format("%H:%M:%S").to_string(),
+            level: level.to_string(),
+            message: msg.into(),
+        };
+        if let Ok(mut logs) = self.logs.lock() {
+            logs.push(entry.clone());
+            if logs.len() > 200 {
+                let excess = logs.len() - 200;
+                logs.drain(0..excess);
+            }
+        }
+        let _ = self.ws_text_tx.send(json!({ "type": "log", "entry": entry }).to_string());
+    }
+
+    fn broadcast_state(&self, kind: &str) {
+        let s = self.cast.lock().unwrap().clone();
+        let _ = self.ws_text_tx.send(json!({ "type": kind, "state": s }).to_string());
+    }
+
+    fn save_settings(&self, val: &Value) {
+        if let Ok(text) = serde_json::to_string_pretty(val) {
+            let _ = fs::write(&self.settings_path, text);
+        }
+    }
+
+    fn find_latest_apk(&self) -> Option<(PathBuf, u32, String)> {
+        let mut best: Option<((u32, u32, u32), PathBuf, String)> = None;
+        let entries = fs::read_dir(&self.project_root).ok()?;
+        for e in entries.flatten() {
+            let p = e.path();
+            let Some(name) = p.file_name().and_then(|s| s.to_str()) else { continue };
+            if name.starts_with("GhostifyCast-v") && name.ends_with("-debug.apk") {
+                let ver_part = name
+                    .trim_start_matches("GhostifyCast-v")
+                    .trim_end_matches("-debug.apk");
+                let nums: Vec<u32> = ver_part.split('.').filter_map(|x| x.parse().ok()).collect();
+                if nums.len() == 3 {
+                    let key = (nums[0], nums[1], nums[2]);
+                    if best.as_ref().map(|b| key > b.0).unwrap_or(true) {
+                        let ver_owned = ver_part.to_string();
+                        best = Some((key, p, ver_owned));
+                    }
+                }
+            }
+        }
+        best.map(|(k, p, vname)| {
+            let vcode = match vname.as_str() {
+                "1.2.7" => 18,
+                "1.2.6" => 17,
+                "1.2.5" => 16,
+                "1.2.4" => 15,
+                "1.2.3" => 14,
+                "1.2.2" => 13,
+                "1.2.1" => 12,
+                "1.2.0" => 11,
+                "1.1.0" => 10,
+                "1.0.8" => 9,
+                _ => k.0 * 10000 + k.1 * 100 + k.2,
+            };
+            (p, vcode, vname)
+        })
+    }
+
+    fn handle_event(&self, evt: AoaEvent, mode: &str) {
+        match evt {
+            AoaEvent::Connected(name) => {
+                {
+                    let mut s = self.cast.lock().unwrap();
+                    s.streaming = true;
+                    s.mode = Some(mode.to_string());
+                    s.device = Some(DeviceInfo {
+                        id: name.clone(),
+                        name: name.clone(),
+                        mode: mode.to_string(),
+                        model_version: String::new(),
+                    });
+                }
+                self.log(format!("Connected: {name} ({mode})"), "info");
+                self.broadcast_state("state");
+            }
+            AoaEvent::Disconnected => {
+                let was_rec = {
+                    let mut s = self.cast.lock().unwrap();
+                    let r = s.recording;
+                    s.streaming = false;
+                    s.fps = 0.0;
+                    s.latency_ms = 0;
+                    s.width = 0;
+                    s.height = 0;
+                    s.device = None;
+                    s.mode = None;
+                    s.temp_c = None;
+                    s.battery_pct = None;
+                    s.charging = false;
+                    s.recording = false;
+                    s.record_file = None;
+                    r
+                };
+                if was_rec {
+                    let _ = self.recorder.stop();
+                }
+                self.log("Device disconnected.", "info");
+                self.broadcast_state("state");
+            }
+            AoaEvent::Resolution(w, h) => {
+                {
+                    let mut s = self.cast.lock().unwrap();
+                    s.width = w;
+                    s.height = h;
+                }
+                self.log(format!("Stream resolution: {w}x{h}"), "info");
+                self.broadcast_state("telemetry");
+            }
+            AoaEvent::PhoneInfo(name, mv) => {
+                {
+                    let mut s = self.cast.lock().unwrap();
+                    if let Some(d) = s.device.as_mut() {
+                        d.name = name;
+                        d.model_version = mv;
+                    }
+                }
+                self.broadcast_state("state");
+            }
+            AoaEvent::DeviceTemp(temp_c, battery, charging) => {
+                {
+                    let mut s = self.cast.lock().unwrap();
+                    s.temp_c = Some(temp_c);
+                    s.battery_pct = battery;
+                    s.charging = charging;
+                }
+                self.broadcast_state("telemetry");
+            }
+            AoaEvent::Video(payload, is_key) => {
+                let has_key = is_key || has_key_nal(&payload);
+                if has_key {
+                    self.recorder.cache_h264(&payload);
+                }
+                let tag = if has_key { WS_TAG_H264_KEY } else { WS_TAG_H264_DELTA };
+                let mut pkt = Vec::with_capacity(1 + payload.len());
+                pkt.push(tag);
+                pkt.extend_from_slice(&payload);
+                let _ = self.ws_bin_tx.send(Bytes::from(pkt));
+
+                let recording = self.cast.lock().unwrap().recording;
+                if recording {
+                    self.recorder.push_video(&payload, has_key);
+                }
+
+                let now = Instant::now();
+                let mut emit = false;
+                {
+                    let mut m = self.metrics.lock().unwrap();
+                    let mut s = self.cast.lock().unwrap();
+                    if let Some(prev) = m.last_frame_ts {
+                        let dms = (now - prev).as_secs_f64() * 1000.0;
+                        if dms < 250.0 {
+                            let old = if s.latency_ms > 0 { s.latency_ms as f64 } else { dms };
+                            s.latency_ms = (old * 0.7 + dms * 0.3).round().max(1.0) as i32;
+                        }
+                    }
+                    m.last_frame_ts = Some(now);
+                    m.fps_counter += 1;
+                    s.streaming = true;
+                    let elapsed = (now - m.fps_window_start).as_secs_f32();
+                    if elapsed >= 0.5 {
+                        let raw_fps = m.fps_counter as f32 / elapsed;
+                        s.fps = (raw_fps * 10.0).round() / 10.0;
+                        m.fps_counter = 0;
+                        m.fps_window_start = now;
+                        emit = true;
+                    }
+                }
+                if emit {
+                    self.broadcast_state("telemetry");
+                }
+            }
+            AoaEvent::Audio(pcm) => {
+                let (recording, enable_audio) = {
+                    let s = self.cast.lock().unwrap();
+                    let ea = self
+                        .settings
+                        .try_lock()
+                        .ok()
+                        .and_then(|v| v.get("enable_audio").and_then(|b| b.as_bool()))
+                        .unwrap_or(true);
+                    (s.recording, ea)
+                };
+                if recording {
+                    self.recorder.push_audio(&pcm);
+                }
+                if enable_audio {
+                    let mut pkt = Vec::with_capacity(1 + pcm.len());
+                    pkt.push(WS_TAG_AUDIO_PCM);
+                    pkt.extend_from_slice(&pcm);
+                    let _ = self.ws_bin_tx.send(Bytes::from(pkt));
+                }
+            }
+            AoaEvent::Status(msg) => {
+                self.log(msg.clone(), "info");
+                let _ = self
+                    .ws_text_tx
+                    .send(json!({ "type": "toast", "level": "info", "message": msg }).to_string());
+            }
+            AoaEvent::Error(msg) => {
+                self.log(msg.clone(), "error");
+                let _ = self
+                    .ws_text_tx
+                    .send(json!({ "type": "toast", "level": "error", "message": msg }).to_string());
+            }
+            AoaEvent::Log(msg) => {
+                self.log(msg, "info");
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+fn apply_windows_stay_awake(enabled: bool) {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn SetThreadExecutionState(es_flags: u32) -> u32;
+    }
+    const ES_CONTINUOUS: u32 = 0x8000_0000;
+    const ES_SYSTEM_REQUIRED: u32 = 0x0000_0001;
+    const ES_DISPLAY_REQUIRED: u32 = 0x0000_0002;
+    let flags = if enabled {
+        ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
+    } else {
+        ES_CONTINUOUS
+    };
+    unsafe {
+        let _ = SetThreadExecutionState(flags);
+    }
+}
+
+#[cfg(not(windows))]
+fn apply_windows_stay_awake(_enabled: bool) {}
+
+#[cfg(windows)]
+#[derive(Default, Clone, Copy)]
+struct CpuTimes {
+    idle: u64,
+    kernel: u64,
+    user: u64,
+}
+
+#[cfg(windows)]
+fn read_sys_cpu_times() -> CpuTimes {
+    #[repr(C)]
+    #[derive(Default)]
+    struct FileTime {
+        low: u32,
+        high: u32,
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetSystemTimes(idle: *mut FileTime, kernel: *mut FileTime, user: *mut FileTime) -> i32;
+    }
+    let to_u64 = |ft: &FileTime| ((ft.high as u64) << 32) | (ft.low as u64);
+    let (mut i, mut k, mut u) = (FileTime::default(), FileTime::default(), FileTime::default());
+    unsafe {
+        if GetSystemTimes(&mut i, &mut k, &mut u) != 0 {
+            return CpuTimes {
+                idle: to_u64(&i),
+                kernel: to_u64(&k),
+                user: to_u64(&u),
+            };
+        }
+    }
+    CpuTimes::default()
+}
+
+#[cfg(windows)]
+fn read_sys_mem() -> (f64, f64, f64) {
+    #[repr(C)]
+    struct MemoryStatusEx {
+        dw_length: u32,
+        dw_memory_load: u32,
+        ull_total_phys: u64,
+        ull_avail_phys: u64,
+        ull_total_page_file: u64,
+        ull_avail_page_file: u64,
+        ull_total_virtual: u64,
+        ull_avail_virtual: u64,
+        ull_avail_extended_virtual: u64,
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GlobalMemoryStatusEx(buf: *mut MemoryStatusEx) -> i32;
+    }
+    let mut ms = MemoryStatusEx {
+        dw_length: std::mem::size_of::<MemoryStatusEx>() as u32,
+        dw_memory_load: 0,
+        ull_total_phys: 0,
+        ull_avail_phys: 0,
+        ull_total_page_file: 0,
+        ull_avail_page_file: 0,
+        ull_total_virtual: 0,
+        ull_avail_virtual: 0,
+        ull_avail_extended_virtual: 0,
+    };
+    unsafe {
+        if GlobalMemoryStatusEx(&mut ms) != 0 && ms.ull_total_phys > 0 {
+            let total_gb = ms.ull_total_phys as f64 / 1_073_741_824.0;
+            let used_gb = (ms.ull_total_phys - ms.ull_avail_phys) as f64 / 1_073_741_824.0;
+            let pct = ms.dw_memory_load as f64;
+            return (pct, (used_gb * 10.0).round() / 10.0, (total_gb * 10.0).round() / 10.0);
+        }
+    }
+    (0.0, 0.0, 0.0)
+}
+
+#[cfg(windows)]
+fn read_app_cpu_total() -> u64 {
+    #[repr(C)]
+    #[derive(Default)]
+    struct FileTime {
+        low: u32,
+        high: u32,
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentProcess() -> *mut std::ffi::c_void;
+        fn GetProcessTimes(
+            proc_handle: *mut std::ffi::c_void,
+            creation: *mut FileTime,
+            exit: *mut FileTime,
+            kernel: *mut FileTime,
+            user: *mut FileTime,
+        ) -> i32;
+    }
+    let to_u64 = |ft: &FileTime| ((ft.high as u64) << 32) | (ft.low as u64);
+    let (mut c, mut e, mut k, mut u) = (
+        FileTime::default(),
+        FileTime::default(),
+        FileTime::default(),
+        FileTime::default(),
+    );
+    unsafe {
+        if GetProcessTimes(GetCurrentProcess(), &mut c, &mut e, &mut k, &mut u) != 0 {
+            return to_u64(&k).saturating_add(to_u64(&u));
+        }
+    }
+    0
+}
+
+#[cfg(windows)]
+fn read_app_ram_mb() -> f64 {
+    #[repr(C)]
+    struct ProcessMemoryCounters {
+        cb: u32,
+        page_fault_count: u32,
+        peak_working_set_size: usize,
+        working_set_size: usize,
+        quota_peak_paged_pool_usage: usize,
+        quota_paged_pool_usage: usize,
+        quota_peak_non_paged_pool_usage: usize,
+        quota_non_paged_pool_usage: usize,
+        pagefile_usage: usize,
+        peak_pagefile_usage: usize,
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentProcess() -> *mut std::ffi::c_void;
+        fn K32GetProcessMemoryInfo(
+            proc_handle: *mut std::ffi::c_void,
+            pmc: *mut ProcessMemoryCounters,
+            cb: u32,
+        ) -> i32;
+    }
+    let mut pmc = unsafe { std::mem::zeroed::<ProcessMemoryCounters>() };
+    pmc.cb = std::mem::size_of::<ProcessMemoryCounters>() as u32;
+    unsafe {
+        if K32GetProcessMemoryInfo(GetCurrentProcess(), &mut pmc, pmc.cb) != 0 {
+            return ((pmc.working_set_size as f64 / 1_048_576.0) * 10.0).round() / 10.0;
+        }
+    }
+    0.0
+}
+
+fn default_settings() -> Value {
+    json!({
+        "theme": "light",
+        "resolution": 1600,
+        "fps": 60,
+        "bitrate_mbps": 10,
+        "enable_audio": true,
+        "stay_awake": true,
+        "turn_screen_off": false,
+        "always_on_top": false,
+        "scrcpy_dir": "",
+        "aoa_profile": "ghostifycast",
+        "mirror_mode": "aoa",
+        "video_codec": "h264",
+        "setup_completed": false,
+        "terms_accepted": false,
+        "terms_accepted_at": "",
+        "update_manifest_url": ""
+    })
+}
+
+fn locate_base_dir() -> (PathBuf, PathBuf) {
+    if let Ok(exe) = std::env::current_exe() {
+        for anc in exe.ancestors() {
+            let candidate = anc.join("GhostifyCast");
+            if candidate.join("ui").join("index.html").is_file() {
+                return (candidate, anc.to_path_buf());
+            }
+            if anc.join("ui").join("index.html").is_file() {
+                let root = anc.parent().unwrap_or(anc).to_path_buf();
+                return (anc.to_path_buf(), root);
+            }
+        }
+    }
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    if cwd.join("GhostifyCast").join("ui").is_dir() {
+        return (cwd.join("GhostifyCast"), cwd);
+    }
+    (cwd.clone(), cwd.parent().unwrap_or(&cwd).to_path_buf())
+}
+
+fn ffmpeg_available() -> bool {
+    Command::new("ffmpeg")
+        .arg("-version")
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
+fn scrcpy_paths(base_dir: &Path) -> (Option<PathBuf>, Option<PathBuf>) {
+    let tools = base_dir.join("tools").join("scrcpy");
+    let scrcpy = if tools.join("scrcpy.exe").is_file() {
+        Some(tools.join("scrcpy.exe"))
+    } else {
+        None
+    };
+    let adb = if tools.join("adb.exe").is_file() {
+        Some(tools.join("adb.exe"))
+    } else {
+        None
+    };
+    (scrcpy, adb)
+}
+
+fn parse_semver(ver: &str) -> (u32, u32, u32) {
+    let nums: Vec<u32> = ver
+        .trim_start_matches(['v', 'V'])
+        .split(|c: char| !c.is_ascii_digit())
+        .filter_map(|s| s.parse().ok())
+        .collect();
+    (
+        *nums.first().unwrap_or(&0),
+        *nums.get(1).unwrap_or(&0),
+        *nums.get(2).unwrap_or(&0),
+    )
+}
+
+async fn fetch_update_manifest(url: &str) -> Result<Value, String> {
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(6))
+        .user_agent(format!("GhostifyCast/{APP_VERSION}"))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let data: Value = client
+        .get(url)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?
+        .json()
+        .await
+        .map_err(|e| e.to_string())?;
+    let remote = data
+        .get("version")
+        .or_else(|| data.get("versionName"))
+        .or_else(|| data.get("tag_name"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim_start_matches(['v', 'V'])
+        .trim()
+        .to_string();
+    if remote.is_empty() {
+        return Err("Manifest missing 'version' field.".to_string());
+    }
+    let dl = data
+        .get("downloadUrl")
+        .or_else(|| data.get("html_url"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let notes = data
+        .get("notes")
+        .or_else(|| data.get("body"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("Bug fixes and improvements.")
+        .chars()
+        .take(400)
+        .collect::<String>();
+    let avail = parse_semver(&remote) > parse_semver(APP_VERSION);
+    Ok(json!({
+        "ok": true,
+        "configured": true,
+        "current_version": APP_VERSION,
+        "remote_version": remote,
+        "update_available": avail,
+        "download_url": dl,
+        "notes": notes,
+        "message": if avail { format!("Update v{remote} available!") } else { format!("Up to date (v{APP_VERSION})") }
+    }))
+}
+
+#[cfg(windows)]
+fn vcam_registered_name() -> Option<String> {
+    let out = Command::new("reg")
+        .args([
+            "query",
+            r"HKLM\SOFTWARE\Classes\CLSID\{860BB310-5D01-11d0-BD3B-00A0C911CE86}\Instance",
+            "/s",
+            "/f",
+            "GhostifyCast Virtual Camera",
+        ])
+        .output()
+        .ok()?;
+    if out.status.success() {
+        Some("GhostifyCast Virtual Camera".to_string())
+    } else {
+        None
+    }
+}
+
+#[cfg(windows)]
+fn detect_system_capabilities() -> Value {
+    let arch = std::env::var("PROCESSOR_ARCHITECTURE").unwrap_or_else(|_| "AMD64".to_string());
+    let arch_up = arch.to_uppercase();
+    let arch_label = match arch_up.as_str() {
+        "AMD64" | "X64" => "x64 (64-bit)",
+        "ARM64" => "ARM64",
+        other => other,
+    };
+    let cpu_name = Command::new("reg")
+        .args([
+            "query",
+            r"HKLM\HARDWARE\DESCRIPTION\System\CentralProcessor\0",
+            "/v",
+            "ProcessorNameString",
+        ])
+        .output()
+        .ok()
+        .and_then(|o| {
+            String::from_utf8_lossy(&o.stdout)
+                .lines()
+                .find(|l| l.contains("ProcessorNameString"))
+                .and_then(|l| l.split("REG_SZ").nth(1))
+                .map(|s| s.trim().to_string())
+        })
+        .unwrap_or_else(|| "x64 Processor".to_string());
+
+    let gpu_out = Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-Command",
+            "(Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name) -join ' | '",
+        ])
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+
+    let gpu_lower = gpu_out.to_lowercase();
+    let decoder = if gpu_lower.contains("nvidia") {
+        "NVIDIA NVDEC (Hardware)"
+    } else if gpu_lower.contains("amd") || gpu_lower.contains("radeon") {
+        "AMD AMF (Hardware)"
+    } else if gpu_lower.contains("intel") {
+        "Intel Quick Sync (Hardware)"
+    } else {
+        "WebCodecs Auto (Hardware / Software fallback)"
+    };
+    let (_, _, ram_total_gb) = read_sys_mem();
+    let recommended = if gpu_lower.contains("nvidia") || gpu_lower.contains("radeon") || gpu_lower.contains("iris") || ram_total_gb >= 15.0 {
+        "1080p / 1600px · 60 FPS Smooth"
+    } else if ram_total_gb >= 7.5 {
+        "720p–1600px · 60 FPS Balanced"
+    } else {
+        "720p · 30 FPS Low-Memory"
+    };
+    json!({
+        "arch": arch_label,
+        "cpu": cpu_name,
+        "gpu": if gpu_out.is_empty() { "Standard Display Adapter".to_string() } else { gpu_out },
+        "decoder": decoder,
+        "ram_total_gb": ram_total_gb,
+        "recommended": recommended,
+        "note": format!("Runs natively on {arch_label}. WebCodecs auto-selects {decoder} with software fallback.")
+    })
+}
+
+#[cfg(not(windows))]
+fn detect_system_capabilities() -> Value {
+    json!({ "arch": "64-bit", "cpu": "Processor", "gpu": "GPU", "decoder": "WebCodecs Auto", "ram_total_gb": 0, "recommended": "1080p · 60 FPS", "note": "" })
+}
+
+#[cfg(not(windows))]
+fn vcam_registered_name() -> Option<String> {
+    None
+}
+
+// ---- HTTP Handlers ----
+
+async fn serve_index(State(st): State<Arc<AppState>>) -> Response {
+    match fs::read_to_string(st.ui_dir.join("index.html")) {
+        Ok(html) => Html(html).into_response(),
+        Err(_) => (StatusCode::NOT_FOUND, "UI index.html not found").into_response(),
+    }
+}
+
+async fn ws_handler(ws: WebSocketUpgrade, State(st): State<Arc<AppState>>) -> Response {
+    ws.on_upgrade(move |sock| handle_ws(sock, st))
+}
+
+async fn handle_ws(sock: WebSocket, st: Arc<AppState>) {
+    let (mut sender, mut receiver) = sock.split();
+    let init = json!({ "type": "state", "state": st.cast.lock().unwrap().clone() }).to_string();
+    let _ = sender.send(Message::Text(init)).await;
+    let pending_upd = st.pending_update.lock().unwrap().clone();
+    if let Some(upd) = pending_upd {
+        let _ = sender
+            .send(Message::Text(
+                json!({ "type": "app_update_available", "update": upd }).to_string(),
+            ))
+            .await;
+    }
+
+    let mut rx_text = st.ws_text_tx.subscribe();
+    let mut rx_bin = st.ws_bin_tx.subscribe();
+
+    let send_task = tokio::spawn(async move {
+        loop {
+            tokio::select! {
+                Ok(txt) = rx_text.recv() => {
+                    if sender.send(Message::Text(txt)).await.is_err() { break; }
+                }
+                Ok(bin) = rx_bin.recv() => {
+                    if sender.send(Message::Binary(bin.to_vec())).await.is_err() { break; }
+                }
+            }
+        }
+    });
+
+    while let Some(Ok(msg)) = receiver.next().await {
+        if let Message::Text(t) = msg {
+            if t == "ping" {
+                let _ = st.ws_text_tx.send(json!({"type": "pong"}).to_string());
+            }
+        }
+    }
+    send_task.abort();
+}
+
+async fn api_state(State(st): State<Arc<AppState>>) -> Json<Value> {
+    let (aoa_ok, aoa_note) = UsbAoaManager::capabilities_note();
+    let (scrcpy_p, adb_p) = scrcpy_paths(&st.base_dir);
+    let apk = st.find_latest_apk();
+    let gcam = vcam_registered_name();
+    let settings = st.settings.lock().await.clone();
+    let cast = st.cast.lock().unwrap().clone();
+    let logs: Vec<LogEntry> = st.logs.lock().unwrap().iter().rev().take(40).rev().cloned().collect();
+    Json(json!({
+        "version": APP_VERSION,
+        "engine": "rust",
+        "state": cast,
+        "settings": settings,
+        "network": {
+            "ips": get_local_ips(),
+            "discovery_port": DISCOVERY_PORT,
+            "stream_port": STREAM_PORT,
+            "update_port": UPDATE_PORT,
+            "latest_apk": apk.as_ref().map(|a| a.0.file_name().unwrap().to_string_lossy().to_string()),
+            "latest_apk_version": apk.as_ref().map(|a| a.2.clone()),
+            "latest_apk_code": apk.as_ref().map(|a| a.1).unwrap_or(0),
+            "http_port": st.http_port,
+        },
+        "tools": {
+            "ffmpeg_available": ffmpeg_available(),
+            "scrcpy_available": scrcpy_p.is_some(),
+            "adb_available": adb_p.is_some(),
+            "scrcpy_path": scrcpy_p,
+            "adb_path": adb_p,
+        },
+        "aoa": {
+            "pyusb_installed": true,
+            "libusb_ready": aoa_ok,
+            "note": aoa_note,
+            "active": st.aoa.lock().await.is_running(),
+        },
+        "vcam": {
+            "available": false,
+            "ghostify_cam_installed": gcam.is_some(),
+            "device": gcam.unwrap_or_else(|| "OBS Virtual Camera".to_string()),
+            "running": false,
+            "send_fps": 0,
+            "frames_sent": 0,
+            "source_size": "—",
+            "config": {
+                "width": 1280, "height": 720, "fps": 30, "backend": "auto",
+                "fit": "fit", "aspect": "auto", "bg_mode": "black", "zoom": 100,
+                "crop_top": 0, "crop_bottom": 0, "crop_left": 0, "crop_right": 0,
+                "mirror_h": false, "flip_v": false, "rotation": 0, "paused": false,
+                "brightness": 0, "contrast": 1.0
+            }
+        },
+        "audio": { "sample_rate": AUDIO_SAMPLE_RATE, "channels": AUDIO_CHANNELS, "bits": 16 },
+        "hardware": st.hw_caps,
+        "logs": logs
+    }))
+}
+
+async fn api_settings(State(st): State<Arc<AppState>>, Json(body): Json<Value>) -> Json<Value> {
+    let mut settings = st.settings.lock().await;
+    if let (Some(dst), Some(src)) = (settings.as_object_mut(), body.as_object()) {
+        for (k, v) in src {
+            dst.insert(k.clone(), v.clone());
+        }
+    }
+    let sa = settings.get("stay_awake").and_then(|v| v.as_bool()).unwrap_or(true);
+    let res = settings.get("resolution").and_then(|v| v.as_i64()).unwrap_or(1600) as i32;
+    let fps = settings.get("fps").and_then(|v| v.as_i64()).unwrap_or(60) as i32;
+    let br = settings.get("bitrate_mbps").and_then(|v| v.as_i64()).unwrap_or(10) as i32 * 1_000_000;
+    let aud = settings.get("enable_audio").and_then(|v| v.as_bool()).unwrap_or(true);
+    st.save_settings(&settings);
+    let snapshot = settings.clone();
+    drop(settings);
+
+    {
+        let mut wc = st.wifi_cfg.lock().await;
+        wc.width = res;
+        wc.fps = fps;
+        wc.bitrate = br;
+        wc.enable_audio = aud;
+        wc.stay_awake = sa;
+    }
+    st.aoa.lock().await.set_stay_awake(sa);
+    apply_windows_stay_awake(sa);
+    st.wifi_hub.send_stay_awake_all(sa).await;
+    st.log("Settings updated.", "info");
+    Json(json!({ "ok": true, "settings": snapshot }))
+}
+
+async fn api_stay_awake(State(st): State<Arc<AppState>>, body: Option<Json<Value>>) -> Json<Value> {
+    let mut settings = st.settings.lock().await;
+    let cur = settings.get("stay_awake").and_then(|v| v.as_bool()).unwrap_or(true);
+    let enabled = body
+        .and_then(|b| b.get("enabled").and_then(|v| v.as_bool()))
+        .unwrap_or(!cur);
+    if let Some(obj) = settings.as_object_mut() {
+        obj.insert("stay_awake".to_string(), json!(enabled));
+    }
+    st.save_settings(&settings);
+    drop(settings);
+
+    st.wifi_cfg.lock().await.stay_awake = enabled;
+    st.aoa.lock().await.set_stay_awake(enabled);
+    apply_windows_stay_awake(enabled);
+    st.wifi_hub.send_stay_awake_all(enabled).await;
+    st.log(
+        format!("Stay Awake {} (PC + Phone).", if enabled { "ON" } else { "OFF" }),
+        "info",
+    );
+    Json(json!({ "ok": true, "stay_awake": enabled }))
+}
+
+async fn api_aoa_start(State(st): State<Arc<AppState>>) -> Json<Value> {
+    let (res, fps, br, aud, sa, generic) = {
+        let s = st.settings.lock().await;
+        (
+            s.get("resolution").and_then(|v| v.as_i64()).unwrap_or(1600) as i32,
+            s.get("fps").and_then(|v| v.as_i64()).unwrap_or(60) as i32,
+            s.get("bitrate_mbps").and_then(|v| v.as_i64()).unwrap_or(10) as i32 * 1_000_000,
+            s.get("enable_audio").and_then(|v| v.as_bool()).unwrap_or(true),
+            s.get("stay_awake").and_then(|v| v.as_bool()).unwrap_or(true),
+            s.get("aoa_profile").and_then(|v| v.as_str()) == Some("generic_aoa"),
+        )
+    };
+    let st_cb = st.clone();
+    let mut aoa = st.aoa.lock().await;
+    aoa.set_stay_awake(sa);
+    aoa.start(res, 720, 320, fps, br, aud, generic, move |evt| {
+        st_cb.handle_event(evt, "aoa");
+    });
+    Json(json!({ "ok": true }))
+}
+
+async fn api_aoa_stop(State(st): State<Arc<AppState>>) -> Json<Value> {
+    st.aoa.lock().await.stop();
+    Json(json!({ "ok": true }))
+}
+
+async fn api_wifi_prompt(State(st): State<Arc<AppState>>) -> Json<Value> {
+    match broadcast_wifi_prompt() {
+        Ok(host) => {
+            st.log(format!("Sent Wi-Fi start prompt (UDP 53544 → {host})."), "info");
+            Json(json!({ "ok": true, "host": host }))
+        }
+        Err(e) => Json(json!({ "ok": false, "error": e })),
+    }
+}
+
+async fn api_screenshot(
+    State(st): State<Arc<AppState>>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Json<Value> {
+    let ctype = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_lowercase();
+    let raw_opt: Option<(Vec<u8>, &str)> = if ctype.starts_with("image/") && body.len() > 64 {
+        let ext = if ctype.contains("jpeg") { "jpg" } else { "png" };
+        Some((body.to_vec(), ext))
+    } else if let Ok(v) = serde_json::from_slice::<Value>(&body) {
+        v.get("data_url")
+            .and_then(|d| d.as_str())
+            .and_then(|du| du.split_once(','))
+            .and_then(|(_, b64)| base64::engine::general_purpose::STANDARD.decode(b64).ok())
+            .map(|bytes| (bytes, "png"))
+    } else {
+        None
+    };
+
+    let saved = match raw_opt {
+        Some((bytes, ext)) => Some((bytes, ext)),
+        None => {
+            let rec = st.recorder.clone();
+            tokio::task::spawn_blocking(move || rec.render_cached_png())
+                .await
+                .ok()
+                .flatten()
+                .map(|b| (b, "png"))
+        }
+    };
+
+    match saved {
+        Some((bytes, ext)) => {
+            let name = format!("ghostify_{}.{}", Local::now().format("%Y%m%d_%H%M%S"), ext);
+            let fp = st.captures_dir.join(&name);
+            if fs::write(&fp, &bytes).is_ok() {
+                st.log(format!("Screenshot saved: {name}"), "info");
+                return Json(json!({ "ok": true, "file": name, "url": format!("/captures/{name}") }));
+            }
+            Json(json!({ "ok": false, "error": "Failed to write screenshot." }))
+        }
+        None => Json(json!({ "ok": false, "error": "No active frame to capture." })),
+    }
+}
+
+async fn api_record(State(st): State<Arc<AppState>>, body: Option<Json<Value>>) -> Json<Value> {
+    let action = body
+        .and_then(|b| b.get("action").and_then(|v| v.as_str()).map(String::from))
+        .unwrap_or_else(|| "toggle".to_string());
+    let is_rec = st.cast.lock().unwrap().recording;
+    if action == "stop" || (action == "toggle" && is_rec) {
+        {
+            let mut s = st.cast.lock().unwrap();
+            s.recording = false;
+            s.record_file = None;
+        }
+        let rec = st.recorder.clone();
+        let res = tokio::task::spawn_blocking(move || rec.stop()).await.unwrap_or(Ok(None));
+        st.broadcast_state("state");
+        return match res {
+            Ok(Some(p)) => {
+                let name = p.file_name().unwrap_or_default().to_string_lossy().to_string();
+                st.log(format!("Recording saved: {name}"), "info");
+                Json(json!({ "ok": true, "recording": false, "file": name, "url": format!("/captures/{name}") }))
+            }
+            Ok(None) => Json(json!({ "ok": false, "recording": false, "error": "No frames recorded." })),
+            Err(e) => {
+                st.log(format!("Recording failed: {e}"), "error");
+                Json(json!({ "ok": false, "recording": false, "error": e }))
+            }
+        };
+    }
+
+    let name = format!("ghostify_{}.mp4", Local::now().format("%Y%m%d_%H%M%S"));
+    let fp = st.captures_dir.join(&name);
+    match st.recorder.start(fp) {
+        Ok(()) => {
+            {
+                let mut s = st.cast.lock().unwrap();
+                s.recording = true;
+                s.record_file = Some(name.clone());
+            }
+            st.broadcast_state("state");
+            st.log(format!("Recording started: {name}"), "info");
+            Json(json!({ "ok": true, "recording": true, "file": name }))
+        }
+        Err(e) => Json(json!({ "ok": false, "recording": false, "error": e })),
+    }
+}
+
+async fn api_captures(State(st): State<Arc<AppState>>) -> Json<Value> {
+    let mut items = Vec::new();
+    if let Ok(rd) = fs::read_dir(&st.captures_dir) {
+        let mut files: Vec<_> = rd.flatten().collect();
+        files.sort_by_key(|e| e.metadata().and_then(|m| m.modified()).ok());
+        files.reverse();
+        for e in files {
+            let p = e.path();
+            let ext = p.extension().and_then(|s| s.to_str()).unwrap_or("").to_lowercase();
+            if matches!(ext.as_str(), "jpg" | "jpeg" | "png" | "mp4" | "mkv") {
+                let name = p.file_name().unwrap().to_string_lossy().to_string();
+                let size = e.metadata().map(|m| m.len()).unwrap_or(0);
+                items.push(json!({
+                    "name": name,
+                    "type": if ext == "mp4" || ext == "mkv" { "video" } else { "image" },
+                    "size": size,
+                    "modified": "",
+                    "url": format!("/captures/{name}")
+                }));
+            }
+        }
+    }
+    Json(json!({ "items": items, "folder": st.captures_dir.to_string_lossy() }))
+}
+
+async fn api_setup_status(State(st): State<Arc<AppState>>) -> Json<Value> {
+    let (aoa_ok, aoa_note) = UsbAoaManager::capabilities_note();
+    let (scrcpy_p, adb_p) = scrcpy_paths(&st.base_dir);
+    let gcam = vcam_registered_name();
+    let apk = st.find_latest_apk();
+    let ip = get_local_ips().first().cloned().unwrap_or_else(|| "127.0.0.1".to_string());
+    let setup_done = st
+        .settings
+        .lock()
+        .await
+        .get("setup_completed")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    Json(json!({
+        "ok": true,
+        "setup_completed": setup_done,
+        "checks": {
+            "aoa_backend": aoa_ok,
+            "aoa_note": aoa_note,
+            "ffmpeg": ffmpeg_available(),
+            "vcam_python": gcam.is_some(),
+            "vcam_named": gcam.is_some(),
+            "vcam_device": gcam.unwrap_or_else(|| "OBS Virtual Camera".to_string()),
+            "scrcpy": scrcpy_p.is_some(),
+            "adb": adb_p.is_some(),
+            "android_usb_count": 0,
+            "aoa_ready_count": 0
+        },
+        "apk": {
+            "name": apk.as_ref().map(|a| a.0.file_name().unwrap().to_string_lossy().to_string()),
+            "version": apk.as_ref().map(|a| a.2.clone()),
+            "code": apk.as_ref().map(|a| a.1).unwrap_or(0),
+            "url": format!("http://{ip}:{UPDATE_PORT}/")
+        },
+        "hardware": st.hw_caps
+    }))
+}
+
+#[derive(Deserialize)]
+struct UpdateQuery {
+    url: Option<String>,
+}
+
+async fn api_app_update_check(
+    State(st): State<Arc<AppState>>,
+    Query(q): Query<UpdateQuery>,
+) -> Json<Value> {
+    let url = q
+        .url
+        .filter(|u| !u.trim().is_empty())
+        .or_else(|| {
+            st.settings
+                .try_lock()
+                .ok()
+                .and_then(|s| s.get("update_manifest_url").and_then(|v| v.as_str()).map(String::from))
+        })
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    if url.is_empty() {
+        return Json(json!({
+            "ok": true,
+            "configured": false,
+            "current_version": APP_VERSION,
+            "update_available": false,
+            "message": format!("You are on v{APP_VERSION} (Rust). Add an update manifest URL to check online updates.")
+        }));
+    }
+    match fetch_update_manifest(&url).await {
+        Ok(res) => {
+            if res.get("update_available").and_then(|b| b.as_bool()).unwrap_or(false) {
+                *st.pending_update.lock().unwrap() = Some(res.clone());
+            }
+            Json(res)
+        }
+        Err(e) => Json(json!({ "ok": false, "error": format!("Update check failed: {e}") })),
+    }
+}
+
+async fn api_app_update_open(Json(body): Json<Value>) -> Json<Value> {
+    let url = body.get("url").and_then(|v| v.as_str()).unwrap_or("").trim();
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Json(json!({ "ok": false, "error": "Invalid update URL." }));
+    }
+    let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
+    Json(json!({ "ok": true }))
+}
+
+async fn api_open_folder(State(st): State<Arc<AppState>>, body: Option<Json<Value>>) -> Json<Value> {
+    let target = body
+        .and_then(|b| b.get("target").and_then(|v| v.as_str()).map(String::from))
+        .unwrap_or_else(|| "captures".to_string());
+    let path = if target == "captures" {
+        st.captures_dir.clone()
+    } else {
+        st.project_root.clone()
+    };
+    let _ = Command::new("explorer").arg(&path).spawn();
+    Json(json!({ "ok": true, "path": path.to_string_lossy() }))
+}
+
+async fn api_vcam_status() -> Json<Value> {
+    let gcam = vcam_registered_name();
+    Json(json!({
+        "ok": true,
+        "vcam": {
+            "available": false,
+            "ghostify_cam_installed": gcam.is_some(),
+            "device": gcam.unwrap_or_else(|| "OBS Virtual Camera".to_string()),
+            "running": false,
+            "send_fps": 0,
+            "frames_sent": 0,
+            "source_size": "—",
+            "config": { "width": 1280, "height": 720, "fps": 30, "backend": "auto", "fit": "fit", "aspect": "auto", "bg_mode": "black", "zoom": 100, "crop_top": 0, "crop_bottom": 0, "crop_left": 0, "crop_right": 0, "mirror_h": false, "flip_v": false, "rotation": 0, "paused": false, "brightness": 0, "contrast": 1.0 }
+        }
+    }))
+}
+
+async fn api_vcam_install(State(st): State<Arc<AppState>>) -> Json<Value> {
+    let bat = st.base_dir.join("Install GhostifyCast Camera.bat");
+    if !bat.is_file() {
+        return Json(json!({ "ok": false, "error": "Install GhostifyCast Camera.bat not found." }));
+    }
+    let _ = Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-Command",
+            &format!("Start-Process -FilePath '{}' -ArgumentList '/silent' -Verb RunAs", bat.to_string_lossy()),
+        ])
+        .spawn();
+    Json(json!({ "ok": true }))
+}
+
+async fn api_drivers() -> Json<Value> {
+    let (aoa_ok, aoa_note) = UsbAoaManager::capabilities_note();
+    Json(json!({
+        "summary": { "total_usb": 0, "android_candidates": 0, "aoa_ready": if aoa_ok { 1 } else { 0 }, "adb_ready": 0 },
+        "android_devices": [],
+        "devices": [],
+        "supported_drivers": [
+            { "name": "libusbK / WinUSB", "purpose": aoa_note }
+        ]
+    }))
+}
+
+async fn api_adb_devices(State(st): State<Arc<AppState>>) -> Json<Value> {
+    let (scrcpy_p, adb_p) = scrcpy_paths(&st.base_dir);
+    let mut devices = Vec::new();
+    if let Some(adb) = &adb_p {
+        if let Ok(out) = Command::new(adb).arg("devices").output() {
+            let text = String::from_utf8_lossy(&out.stdout);
+            for line in text.lines().skip(1) {
+                let parts: Vec<&str> = line.split_whitespace().collect();
+                if parts.len() >= 2 {
+                    devices.push(json!({
+                        "serial": parts[0],
+                        "model": parts[0],
+                        "state": parts[1],
+                        "transport": if parts[0].contains(':') { "wifi" } else { "usb" },
+                        "ready": parts[1] == "device",
+                        "casting": false
+                    }));
+                }
+            }
+        }
+    }
+    Json(json!({ "devices": devices, "scrcpy_available": scrcpy_p.is_some(), "adb_available": adb_p.is_some() }))
+}
+
+async fn api_scrcpy_start(State(st): State<Arc<AppState>>, Json(body): Json<Value>) -> Json<Value> {
+    let serial = body.get("serial").and_then(|v| v.as_str()).unwrap_or("");
+    let (Some(scrcpy), _) = scrcpy_paths(&st.base_dir) else {
+        return Json(json!({ "ok": false, "error": "scrcpy.exe not found in tools/scrcpy/" }));
+    };
+    let mut cmd = Command::new(scrcpy);
+    if !serial.is_empty() {
+        cmd.args(["-s", serial]);
+    }
+    cmd.args(["--stay-awake", "--window-title", &format!("GhostifyCast — {serial}")]);
+    match cmd.spawn() {
+        Ok(c) => Json(json!({ "ok": true, "pid": c.id() })),
+        Err(e) => Json(json!({ "ok": false, "error": e.to_string() })),
+    }
+}
+
+async fn api_ok() -> Json<Value> {
+    Json(json!({ "ok": true }))
+}
+
+async fn serve_capture(State(st): State<Arc<AppState>>, AxumPath(name): AxumPath<String>) -> Response {
+    let safe = Path::new(&name).file_name().unwrap_or_default();
+    let fp = st.captures_dir.join(safe);
+    match fs::read(&fp) {
+        Ok(bytes) => {
+            let ct = if name.ends_with(".png") {
+                "image/png"
+            } else if name.ends_with(".mp4") {
+                "video/mp4"
+            } else {
+                "image/jpeg"
+            };
+            ([(header::CONTENT_TYPE, ct)], bytes).into_response()
+        }
+        Err(_) => (StatusCode::NOT_FOUND, "Not found").into_response(),
+    }
+}
+
+// ---- LAN APK Update Server (0.0.0.0:53543) ----
+
+async fn upd_landing(State(st): State<Arc<AppState>>) -> Response {
+    match st.find_latest_apk() {
+        Some((p, _, vname)) => {
+            let kb = fs::metadata(&p).map(|m| m.len() / 1024).unwrap_or(0);
+            Html(format!(
+                "<html><body style='font-family:sans-serif;text-align:center;padding:48px;background:#eef3fb;color:#0f172a'>\
+                 <h2>GhostifyCast v{vname}</h2>\
+                 <p><a href='/apk/download' style='display:inline-block;padding:14px 28px;background:#2563eb;color:#fff;border-radius:99px;text-decoration:none;font-weight:bold'>Download APK ({kb} KB)</a></p>\
+                 </body></html>"
+            ))
+            .into_response()
+        }
+        None => (StatusCode::NOT_FOUND, "No APK found").into_response(),
+    }
+}
+
+async fn upd_latest(State(st): State<Arc<AppState>>) -> Response {
+    match st.find_latest_apk() {
+        Some((p, vcode, vname)) => {
+            let size = fs::metadata(&p).map(|m| m.len()).unwrap_or(0);
+            Json(json!({
+                "versionCode": vcode,
+                "versionName": vname,
+                "downloadUrl": "/apk/download",
+                "size": size,
+                "notes": "Served natively from GhostifyCast Rust server."
+            }))
+            .into_response()
+        }
+        None => (StatusCode::NOT_FOUND, Json(json!({ "error": "No APK found" }))).into_response(),
+    }
+}
+
+async fn upd_download(State(st): State<Arc<AppState>>) -> Response {
+    match st.find_latest_apk() {
+        Some((p, _, _)) => match fs::read(&p) {
+            Ok(bytes) => {
+                let name = p.file_name().unwrap().to_string_lossy().to_string();
+                (
+                    [
+                        (header::CONTENT_TYPE, "application/vnd.android.package-archive".to_string()),
+                        (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{name}\"")),
+                    ],
+                    bytes,
+                )
+                    .into_response()
+            }
+            Err(_) => (StatusCode::INTERNAL_SERVER_ERROR, "Read error").into_response(),
+        },
+        None => (StatusCode::NOT_FOUND, "No APK found").into_response(),
+    }
+}
+
+fn open_app_window(url: &str) {
+    #[cfg(windows)]
+    {
+        let edge_paths = [
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        ];
+        for ep in edge_paths {
+            if Path::new(ep).is_file() {
+                if Command::new(ep)
+                    .args([&format!("--app={url}"), "--window-size=1200,780"])
+                    .spawn()
+                    .is_ok()
+                {
+                    return;
+                }
+            }
+        }
+        let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
+    }
+}
+
+#[tokio::main]
+async fn main() {
+    let (base_dir, project_root) = locate_base_dir();
+    let ui_dir = base_dir.join("ui");
+    let captures_dir = base_dir.join("captures");
+    let _ = fs::create_dir_all(&captures_dir);
+    let settings_path = base_dir.join("settings.json");
+
+    let mut settings = default_settings();
+    if let Ok(text) = fs::read_to_string(&settings_path) {
+        if let Ok(Value::Object(loaded)) = serde_json::from_str::<Value>(&text) {
+            if let Some(dst) = settings.as_object_mut() {
+                for (k, v) in loaded {
+                    dst.insert(k, v);
+                }
+            }
+        }
+    }
+
+    let sa = settings.get("stay_awake").and_then(|v| v.as_bool()).unwrap_or(true);
+    let wifi_cfg = Arc::new(Mutex::new(WifiConfig {
+        width: settings.get("resolution").and_then(|v| v.as_i64()).unwrap_or(1600) as i32,
+        height: 720,
+        dpi: 320,
+        fps: settings.get("fps").and_then(|v| v.as_i64()).unwrap_or(60) as i32,
+        bitrate: settings.get("bitrate_mbps").and_then(|v| v.as_i64()).unwrap_or(10) as i32 * 1_000_000,
+        enable_audio: settings.get("enable_audio").and_then(|v| v.as_bool()).unwrap_or(true),
+        stay_awake: sa,
+    }));
+    apply_windows_stay_awake(sa);
+
+    let (ws_text_tx, _) = broadcast::channel::<String>(128);
+    let (ws_bin_tx, _) = broadcast::channel::<Bytes>(256);
+
+    let state = Arc::new(AppState {
+        base_dir: base_dir.clone(),
+        project_root,
+        ui_dir: ui_dir.clone(),
+        captures_dir,
+        settings_path,
+        settings: Mutex::new(settings),
+        cast: std::sync::Mutex::new(CastState::default()),
+        metrics: std::sync::Mutex::new(Metrics {
+            fps_counter: 0,
+            fps_window_start: Instant::now(),
+            last_frame_ts: None,
+        }),
+        logs: std::sync::Mutex::new(Vec::new()),
+        aoa: Mutex::new(UsbAoaManager::new()),
+        wifi_hub: Arc::new(WifiHub::default()),
+        wifi_cfg: wifi_cfg.clone(),
+        recorder: Arc::new(Recorder::new()),
+        ws_text_tx,
+        ws_bin_tx,
+        pending_update: std::sync::Mutex::new(None),
+        http_port: DEFAULT_HTTP_PORT,
+        hw_caps: detect_system_capabilities(),
+    });
+    state.aoa.lock().await.set_stay_awake(sa);
+
+    // Spawn UDP discovery & Wi-Fi TCP stream server
+    tokio::spawn(run_udp_discovery());
+    let st_wifi = state.clone();
+    tokio::spawn(run_tcp_server(
+        state.wifi_hub.clone(),
+        wifi_cfg,
+        Arc::new(move |evt| st_wifi.handle_event(evt, "wifi_apk")),
+    ));
+
+    // Spawn GhostifyCast app + Windows CPU / RAM telemetry sampler (every 2s, zero overhead)
+    let st_sys = state.clone();
+    tokio::spawn(async move {
+        #[cfg(windows)]
+        let mut prev_cpu = read_sys_cpu_times();
+        #[cfg(windows)]
+        let mut prev_app_cpu = read_app_cpu_total();
+        loop {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            #[cfg(windows)]
+            {
+                let cur = read_sys_cpu_times();
+                let cur_app = read_app_cpu_total();
+                let idle_d = cur.idle.saturating_sub(prev_cpu.idle);
+                let total_d = cur
+                    .kernel
+                    .saturating_sub(prev_cpu.kernel)
+                    .saturating_add(cur.user.saturating_sub(prev_cpu.user));
+                let app_d = cur_app.saturating_sub(prev_app_cpu);
+                prev_cpu = cur;
+                prev_app_cpu = cur_app;
+                let cpu_pct = if total_d > 0 {
+                    (((total_d.saturating_sub(idle_d)) as f64 / total_d as f64) * 1000.0).round() / 10.0
+                } else {
+                    0.0
+                };
+                let app_cpu_pct = if total_d > 0 {
+                    ((app_d as f64 / total_d as f64) * 1000.0).round() / 10.0
+                } else {
+                    0.0
+                };
+                let (ram_pct, ram_used_gb, ram_total_gb) = read_sys_mem();
+                let app_ram_mb = read_app_ram_mb();
+                {
+                    let mut s = st_sys.cast.lock().unwrap();
+                    s.cpu_pct = cpu_pct;
+                    s.app_cpu_pct = app_cpu_pct;
+                    s.ram_pct = ram_pct;
+                    s.ram_used_gb = ram_used_gb;
+                    s.ram_total_gb = ram_total_gb;
+                    s.app_ram_mb = app_ram_mb;
+                }
+                st_sys.broadcast_state("telemetry");
+            }
+        }
+    });
+
+    // Spawn silent background auto-update checker
+    let st_upd = state.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(8)).await;
+        loop {
+            let url = st_upd
+                .settings
+                .lock()
+                .await
+                .get("update_manifest_url")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            if url.starts_with("https://") || url.starts_with("http://") {
+                if let Ok(res) = fetch_update_manifest(&url).await {
+                    if res.get("update_available").and_then(|b| b.as_bool()).unwrap_or(false) {
+                        *st_upd.pending_update.lock().unwrap() = Some(res.clone());
+                        let _ = st_upd
+                            .ws_text_tx
+                            .send(json!({ "type": "app_update_available", "update": res }).to_string());
+                    }
+                }
+            }
+            tokio::time::sleep(Duration::from_secs(6 * 3600)).await;
+        }
+    });
+
+    // Spawn read-only LAN APK update server on 0.0.0.0:53543
+    let upd_app = Router::new()
+        .route("/", get(upd_landing))
+        .route("/apk/latest", get(upd_latest))
+        .route("/apk/download", get(upd_download))
+        .with_state(state.clone());
+    tokio::spawn(async move {
+        if let Ok(listener) = tokio::net::TcpListener::bind(format!("0.0.0.0:{UPDATE_PORT}")).await {
+            let _ = axum::serve(listener, upd_app).await;
+        }
+    });
+
+    let app = Router::new()
+        .route("/", get(serve_index))
+        .route("/ws", get(ws_handler))
+        .route("/api/state", get(api_state))
+        .route("/api/settings", post(api_settings))
+        .route("/api/stay_awake", post(api_stay_awake))
+        .route("/api/aoa/start", post(api_aoa_start))
+        .route("/api/aoa/stop", post(api_aoa_stop))
+        .route("/api/wifi/prompt", post(api_wifi_prompt))
+        .route("/api/stream/screenshot", post(api_screenshot))
+        .route("/api/stream/record", post(api_record))
+        .route("/api/stream/selftest", post(api_ok))
+        .route("/api/captures", get(api_captures))
+        .route("/api/setup/status", get(api_setup_status))
+        .route("/api/app/update/check", get(api_app_update_check))
+        .route("/api/app/update/open", post(api_app_update_open))
+        .route("/api/open_folder", post(api_open_folder))
+        .route("/api/vcam/status", get(api_vcam_status))
+        .route("/api/vcam/start", post(api_ok))
+        .route("/api/vcam/stop", post(api_ok))
+        .route("/api/vcam/config", post(api_ok))
+        .route("/api/vcam/resync", post(api_ok))
+        .route("/api/vcam/install", post(api_vcam_install))
+        .route("/api/drivers", get(api_drivers))
+        .route("/api/adb/devices", get(api_adb_devices))
+        .route("/api/scrcpy/start", post(api_scrcpy_start))
+        .route("/api/scrcpy/stop", post(api_ok))
+        .route("/captures/:name", get(serve_capture))
+        .nest_service("/ui", ServeDir::new(ui_dir))
+        .layer(DefaultBodyLimit::max(32 * 1024 * 1024))
+        .with_state(state.clone());
+
+    let addr: SocketAddr = format!("127.0.0.1:{DEFAULT_HTTP_PORT}").parse().unwrap();
+    let listener = tokio::net::TcpListener::bind(addr)
+        .await
+        .expect("Failed to bind 127.0.0.1:53542 — close any other running GhostifyCast instance first.");
+    let url = format!("http://127.0.0.1:{DEFAULT_HTTP_PORT}/");
+    println!("GhostifyCast Rust v{APP_VERSION} running at {url}");
+    state.log(format!("GhostifyCast Rust v{APP_VERSION} ready on {url}"), "info");
+
+    if !std::env::args().any(|a| a == "--headless") {
+        open_app_window(&url);
+    }
+
+    let _ = axum::serve(listener, app).await;
+    apply_windows_stay_awake(false);
+}

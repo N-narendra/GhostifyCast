@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary GhostifyCast AOA filter -->
+    <usb-accessory
+        manufacturer="GhostifyCast"
+        model="GhostifyCast Android Display" />
+    <!-- Generic Android USB Display AOA filter -->
+    <usb-accessory
+        manufacturer="GhostifyCast"
+        model="Android USB Display" />
+</resources>

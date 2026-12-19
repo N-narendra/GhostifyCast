@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <usb-accessory
+        manufacturer="GhostifyCast"
+        model="GhostifyCast Android Display" />
+    <usb-accessory
+        manufacturer="GhostifyCast"
+        model="Android USB Display" />
+</resources>

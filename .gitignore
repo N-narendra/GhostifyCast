@@ -1,0 +1,34 @@
+# Build artifacts & caches
+GhostifyCast-Rust/target/
+__pycache__/
+*.pyc
+*.pyo
+.vscode/
+.idea/
+
+# Local captures & runtime state
+GhostifyCast/captures/*
+!GhostifyCast/captures/.gitkeep
+GhostifyCast/settings.json
+
+# Large third-party downloaded installers (never commit)
+DouWan-Video-Setup-*.exe
+DouWan_3.0_*.apk
+
+# Old intermediate APKs (keep latest v1.2.7 in releases/ or root)
+GhostifyCast-v1.0.*.apk
+GhostifyCast-v1.1.*.apk
+GhostifyCast-v1.2.0-*.apk
+GhostifyCast-v1.2.1-*.apk
+GhostifyCast-v1.2.2-*.apk
+GhostifyCast-v1.2.3-*.apk
+GhostifyCast-v1.2.4-*.apk
+GhostifyCast-v1.2.5-*.apk
+GhostifyCast-v1.2.6-*.apk
+
+# Keystores, signatures & secrets
+*.idsig
+*.keystore
+*.jks
+*.pem
+.env
