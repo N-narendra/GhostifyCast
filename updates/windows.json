@@ -1,6 +1,6 @@
 {
-  "version": "1.4.4",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.4.exe",
+  "version": "1.4.5",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.5.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Fixed Virtual Camera outputting 0 frames in FFmpeg (removed incompatible -fflags nobuffer & fps filter on raw H.264 pipe, prevented double keyframe seed)."
+  "notes": "Fixed Virtual Camera shared-memory object names for Capture Device #1 (UnityCapture_Data / Mutx / Sent / Want without trailing '0'). Verified live end-to-end with DirectShow & OBS!"
 }

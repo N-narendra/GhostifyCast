@@ -288,10 +288,13 @@ mod win_shm {
     impl UnityCaptureSender {
         pub fn open(index: u32, max_frame_bytes: usize) -> Result<Self, String> {
             unsafe {
-                let mut_name = wide(&format!("UnityCapture_Mutx{index}"));
-                let want_name = wide(&format!("UnityCapture_Want{index}"));
-                let sent_name = wide(&format!("UnityCapture_Sent{index}"));
-                let data_name = wide(&format!("UnityCapture_Data{index}"));
+                // UnityCapture Device #1 (index 0) uses NO suffix: "UnityCapture_Data"
+                // Only Device #2+ append the digit ("UnityCapture_Data1", etc.)
+                let suffix = if index == 0 { String::new() } else { index.to_string() };
+                let mut_name = wide(&format!("UnityCapture_Mutx{suffix}"));
+                let want_name = wide(&format!("UnityCapture_Want{suffix}"));
+                let sent_name = wide(&format!("UnityCapture_Sent{suffix}"));
+                let data_name = wide(&format!("UnityCapture_Data{suffix}"));
 
                 let mutex = CreateMutexW(ptr::null(), 0, mut_name.as_ptr());
                 if mutex.is_null() {

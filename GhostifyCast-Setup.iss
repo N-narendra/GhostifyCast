@@ -1,6 +1,6 @@
 ; GhostifyCast Windows Installer Script (Inno Setup 6)
 #define MyAppName "GhostifyCast"
-#define MyAppVersion "1.4.4"
+#define MyAppVersion "1.4.5"
 #define MyAppPublisher "GhostifyCast"
 #define MyAppURL "https://github.com/N-narendra/GhostifyCast"
 #define MyAppExeName "ghostifycast.exe"

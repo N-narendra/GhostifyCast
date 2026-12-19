@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.4.5] — 2026-12-19
+### Fixed
+- **Virtual Camera Final Root Cause (`UnityCapture_Data` Suffix):** Fixed `UnityCaptureSender::open(0)` creating `UnityCapture_Data0` instead of `UnityCapture_Data` (`Mutx`/`Sent`/`Want`). Capture Device #1 (`index == 0`) uses **no trailing digit** in `UnityCaptureFilter64.dll`; only Device #2+ append `1`, `2`, etc. Verified live end-to-end via DirectShow (`ffmpeg -f dshow`).
+
 ## [1.4.4] — 2026-12-19
 ### Fixed
 - **Virtual Camera `0 fps` / Green Screen Fix:** Removed `-fflags nobuffer -flags low_delay` and the `fps=` filter from the raw H.264 FFmpeg pipe (which caused FFmpeg to emit `0` RGBA frames), replaced with `-probesize 65536 -analyzeduration 100000`, and prevented seeding the initial keyframe twice on decoder spawn.
