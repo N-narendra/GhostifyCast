@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [Android 1.3.3] — 2026-12-19
+### Fixed
+- **Garbled UTF-8 Text (Mojibake):** Rebuilt the Android APK with `javac -encoding UTF-8` so arrows (`→`), dots (`·`), bullets (`•`), ellipses (`…`), and multiplication signs (`×`) render cleanly instead of `â†’` / `Â·`.
+
 ## [1.4.7] — 2026-12-19
 ### Improved
 - **Ultra-Low-Latency Virtual Camera (`src/virtual_cam.rs`):**
