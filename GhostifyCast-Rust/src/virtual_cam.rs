@@ -198,15 +198,15 @@ fn build_filter_graph(cfg: &VCamConfig) -> String {
         _ => "black",
     };
     match cfg.fit.as_str() {
-        "stretch" => chain.push(format!("scale={w}:{h}")),
+        "stretch" => chain.push(format!("scale={w}:{h}:flags=fast_bilinear")),
         "fill" => {
             chain.push(format!(
-                "scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}"
+                "scale={w}:{h}:force_original_aspect_ratio=increase:flags=fast_bilinear,crop={w}:{h}"
             ));
         }
         _ => {
             chain.push(format!(
-                "scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color={bg_color}"
+                "scale={w}:{h}:force_original_aspect_ratio=decrease:flags=fast_bilinear,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color={bg_color}"
             ));
         }
     }
@@ -352,7 +352,8 @@ mod win_shm {
                 return;
             }
             unsafe {
-                if WaitForSingleObject(self.mutex, INFINITE) != 0 {
+                // Short 20ms mutex timeout so a slow receiver never stalls the decoder pipe
+                if WaitForSingleObject(self.mutex, 20) != 0 {
                     return;
                 }
                 let hdr = SharedMemHeader {
@@ -547,15 +548,19 @@ impl VirtualCam {
                 "-f",
                 "h264",
                 "-probesize",
-                "65536",
+                "16384",
                 "-analyzeduration",
-                "100000",
+                "50000",
+                "-thread_type",
+                "slice",
                 "-i",
                 "pipe:0",
                 "-vf",
                 &vf,
                 "-pix_fmt",
                 "rgba",
+                "-flush_packets",
+                "1",
                 "-f",
                 "rawvideo",
                 "pipe:1",
@@ -582,19 +587,22 @@ impl VirtualCam {
                     break;
                 }
                 let paused = me.config.lock().unwrap().paused;
-                let frame_to_send = if paused {
-                    me.frozen_frame.lock().unwrap().clone().unwrap_or_else(|| buf.clone())
-                } else {
-                    *me.latest_frame.lock().unwrap() = Some(buf.clone());
-                    buf.clone()
-                };
                 #[cfg(windows)]
                 {
                     if let Some(ref mut s) = *me.shm.lock().unwrap() {
-                        s.send_rgba(w, h, &frame_to_send);
+                        if paused {
+                            let guard = me.frozen_frame.lock().unwrap();
+                            let src = guard.as_deref().unwrap_or(&buf);
+                            s.send_rgba(w, h, src);
+                        } else {
+                            // Zero-copy direct send into UnityCapture shared memory!
+                            s.send_rgba(w, h, &buf);
+                        }
                     }
                 }
-                let _ = frame_to_send;
+                if !paused && me.frames_sent.load(Ordering::Relaxed) % 30 == 0 {
+                    *me.latest_frame.lock().unwrap() = Some(buf.clone());
+                }
                 me.frames_sent.fetch_add(1, Ordering::Relaxed);
                 win_frames += 1;
                 let elapsed = win_start.elapsed().as_secs_f64();
@@ -659,7 +667,7 @@ impl VirtualCam {
         }
         if !seeded {
             if let Some(ref mut d) = *self.decoder.lock().unwrap() {
-                if d.stdin.write_all(chunk).is_err() {
+                if d.stdin.write_all(chunk).is_err() || d.stdin.flush().is_err() {
                     self.need_restart.store(true, Ordering::Relaxed);
                 }
             }

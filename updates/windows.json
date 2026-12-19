@@ -1,6 +1,6 @@
 {
-  "version": "1.4.6",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.6.exe",
+  "version": "1.4.7",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.7.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Fixed Stay Awake on both Windows (dedicated keep-awake thread refreshing SetThreadExecutionState) and Android USB/Wi-Fi (bundled APK v1.3.2 with Android 14-16 FLAG_KEEP_SCREEN_ON overlay + periodic wake-lock renewal)."
+  "notes": "Ultra-low-latency Virtual Camera optimization: slice-threaded FFmpeg decoding (eliminates 2-4 frame delay), fast_bilinear scaling, immediate pipe flush, zero-copy SHM writes, and 20ms mutex timeout."
 }

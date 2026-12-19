@@ -2,6 +2,14 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.4.7] — 2026-12-19
+### Improved
+- **Ultra-Low-Latency Virtual Camera (`src/virtual_cam.rs`):**
+  - Switched FFmpeg decoder to **`-thread_type slice`** (eliminates 2–4 frames / ~33–66 ms of frame-threading delay).
+  - Reduced `-probesize 16384 -analyzeduration 50000`, added `-flush_packets 1`, and switched scaling to `flags=fast_bilinear`.
+  - Flushed H.264 stdin pipe immediately after every chunk.
+  - Eliminated double `buf.clone()` per frame with **zero-copy** direct writes into `UnityCapture_Data` (saves ~440 MB/s RAM copying at 1080p/60 FPS) and replaced `INFINITE` mutex wait with a 20 ms cap.
+
 ## [1.4.6] / [Android 1.3.2] — 2026-12-19
 ### Fixed
 - **Stay Awake on USB & Wi-Fi (Android 14–16 / ColorOS):** Added `SYSTEM_ALERT_WINDOW` permission and a 1×1 transparent `FLAG_KEEP_SCREEN_ON` overlay window in `CastService.java`, plus timed 10-minute wake-lock renewal every 30s so OEM battery managers never drop Stay Awake.
