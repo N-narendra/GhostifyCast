@@ -1,6 +1,6 @@
 {
-  "version": "1.4.2",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.2.exe",
+  "version": "1.4.3",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.3.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Automatically disconnects the Android phone (USB/Wi-Fi), stops recording & Virtual Camera, and exits GhostifyCast cleanly when the Windows app window is closed."
+  "notes": "Fixed Virtual Camera green garbled output (missing 4-byte timeout field in UnityCapture SharedMemHeader) and stabilized Wi-Fi audio jitter buffer to stop mute/unmute desync."
 }

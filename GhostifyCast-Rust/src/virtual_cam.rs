@@ -237,6 +237,7 @@ mod win_shm {
         format: i32,      // 0 = FORMAT_UINT8 (RGBA8)
         resize_mode: i32, // 1 = LinearResize
         mirror_mode: i32, // 0 = Disabled
+        timeout: i32,     // Timeout in ms (must be 32-byte header total!)
     }
 
     const INFINITE: u32 = 0xFFFF_FFFF;
@@ -360,6 +361,7 @@ mod win_shm {
                     format: 0,      // FORMAT_UINT8
                     resize_mode: 1, // LinearResize
                     mirror_mode: 0,
+                    timeout: 1000,
                 };
                 ptr::write(self.view as *mut SharedMemHeader, hdr);
                 ptr::copy_nonoverlapping(rgba.as_ptr(), self.view.add(header_sz), need);

@@ -1212,19 +1212,19 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       audioCtx = new AC({ sampleRate: 44100 });
-      nextAudioTime = audioCtx.currentTime + 0.06;
+      nextAudioTime = audioCtx.currentTime + 0.1;
     }
     if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
     const samples = bytes.byteLength >> 2; // 2ch * 2 bytes
     if (samples <= 0) return;
     const now = audioCtx.currentTime;
     let applyFade = false;
-    // Smooth jitter window: only resync on large drift (>220ms) or true underrun (<now)
-    if (nextAudioTime - now > 0.22) {
-      nextAudioTime = now + 0.08;
+    // Wi-Fi-friendly jitter buffer: absorb bursty TCP packets without mute/unmute oscillation
+    if (nextAudioTime - now > 0.45) {
+      nextAudioTime = now + 0.14;
       applyFade = true;
     } else if (nextAudioTime < now) {
-      nextAudioTime = now + 0.045;
+      nextAudioTime = now + 0.08;
       applyFade = true;
     }
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -1236,10 +1236,10 @@
       L[i] = view.getInt16(i * 4, true) * inv;
       R[i] = view.getInt16(i * 4 + 2, true) * inv;
     }
-    if (applyFade && samples > 16) {
-      // Soft ramp prevents audible click/pop on jitter recovery
-      for (let i = 0; i < 16; i++) {
-        const g = i / 16;
+    if (applyFade && samples > 64) {
+      // Smooth 1.5 ms ramp prevents audible clicks or mute cuts on Wi-Fi recovery
+      for (let i = 0; i < 64; i++) {
+        const g = i / 64;
         L[i] *= g;
         R[i] *= g;
       }
@@ -1265,6 +1265,7 @@
           appState.state = msg.state;
           if (wasStreaming && !msg.state?.streaming) {
             resetVideoDecoder();
+            if (audioCtx) nextAudioTime = audioCtx.currentTime;
             canvas.width = 0;
             canvas.height = 0;
           }

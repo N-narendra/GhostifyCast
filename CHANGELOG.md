@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.4.3] — 2026-12-19
+### Fixed
+- **Virtual Camera Green/Diagonal Output:** Added the missing 8th field (`timeout: i32 = 1000`) to `SharedMemHeader` (32 bytes total, matching `UnityCaptureFilter64.dll` byte-for-byte) so OBS/Discord receive clean, unshifted frames.
+- **Wi-Fi Audio Mute/Unmute & Desync:** Widened the Web Audio jitter buffer (`0.10s` lead, `0.45s` burst headroom, `0.08s` smooth recovery, 64-sample ramp) and reset audio clock on stream stop so bursty Wi-Fi packets play continuously without cuts.
+
 ## [1.4.2] — 2026-12-19
 ### Fixed
 - **Auto-Disconnect & Exit on Window Close:** Closing the GhostifyCast Windows window now cleanly disconnects any active Wi-Fi/USB phone stream (sends `MSG_SINK_NOT_AVAILABLE`), stops recording & Virtual Camera, and exits the background process after a 4-second grace period (so `F5` refreshes still work).
