@@ -821,24 +821,40 @@
       grid.innerHTML = `<div class="meta-line">No screenshots or recordings yet.</div>`;
       return;
     }
-    grid.innerHTML = data.items.map((it) => `
+    grid.innerHTML = data.items.map((it) => {
+      const isImg = it.type === "image";
+      return `
       <div class="capture-card">
-        ${it.type === "image"
-          ? `<img src="${it.url}" alt="${it.name}" />`
-          : `<div class="vid-placeholder">MP4 Recording</div>`}
+        <div class="cap-thumb">
+          ${isImg
+            ? `<img src="${it.url}" alt="${it.name}" />`
+            : `<div class="vid-placeholder">MP4 Recording</div>`}
+          <span class="cap-badge ${isImg ? "png" : "mp4"}">${isImg ? "PNG" : "MP4"}</span>
+        </div>
         <div class="cap-meta">
           <strong title="${it.name}">${it.name}</strong>
           <small>${it.modified ? `${it.modified} · ` : ""}${(it.size / 1024).toFixed(1)} KB</small>
         </div>
         <div class="cap-actions">
-          <button class="cap-btn" data-cap="copy" data-name="${it.name}" title="Copy file">Copy</button>
-          <button class="cap-btn" data-cap="cut" data-name="${it.name}" title="Cut file">Cut</button>
-          <button class="cap-btn" data-cap="share" data-name="${it.name}" title="Share / reveal file">Share</button>
-          <button class="cap-btn" data-cap="props" data-name="${it.name}" title="Properties">Info</button>
-          <button class="cap-btn danger" data-cap="delete" data-name="${it.name}" title="Delete file">Delete</button>
+          <button class="cap-btn" data-cap="copy" data-name="${it.name}" title="Copy file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <button class="cap-btn" data-cap="cut" data-name="${it.name}" title="Cut file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+          </button>
+          <button class="cap-btn" data-cap="share" data-name="${it.name}" title="Share / reveal in Explorer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          </button>
+          <button class="cap-btn" data-cap="props" data-name="${it.name}" title="Properties">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          </button>
+          <button class="cap-btn danger" data-cap="delete" data-name="${it.name}" title="Delete file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </button>
         </div>
       </div>
-    `).join("");
+    `;
+    }).join("");
 
     grid.querySelectorAll("[data-cap]").forEach((btn) => {
       btn.addEventListener("click", async () => {

@@ -442,33 +442,130 @@ table { width: 100%; border-collapse: collapse; font-size: 12px; }
 th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
 th { color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
 
-.captures-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.captures-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: 14px;
+}
 .capture-card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.capture-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+.cap-thumb {
+  position: relative;
+  width: 100%;
+  height: 148px;
+  overflow: hidden;
+  background: var(--surface-subtle);
 }
 .capture-card img, .capture-card .vid-placeholder {
-  width: 100%; height: 140px; object-fit: cover;
-  background: var(--surface-subtle); display: grid; place-items: center;
-  color: var(--text-muted); font-weight: 600;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--surface-subtle);
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 12.5px;
+  transition: transform 0.25s ease;
 }
-.cap-meta { padding: 9px 11px; font-size: 11.5px; }
-.cap-meta strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cap-meta small { color: var(--text-muted); }
+.capture-card:hover .cap-thumb img {
+  transform: scale(1.03);
+}
+.cap-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #fff;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.cap-badge.mp4 {
+  background: rgba(37, 99, 235, 0.85);
+}
+.cap-meta {
+  padding: 11px 13px 9px;
+  font-size: 12px;
+}
+.cap-meta strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.cap-meta small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
 .cap-actions {
-  display: flex; flex-wrap: wrap; gap: 4px;
-  padding: 0 9px 9px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  padding: 9px 10px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-subtle);
 }
 .cap-btn {
-  flex: 1 1 auto; min-width: 44px; height: 26px; padding: 0 7px;
-  border-radius: 7px; border: 1px solid var(--border);
-  background: var(--surface-subtle); color: var(--text-muted);
-  font-size: 10.5px; font-weight: 600; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center;
-  transition: all 0.14s;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 30px;
+  padding: 0 4px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  font-family: inherit;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition: all 0.14s ease;
 }
-.cap-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--accent-soft); }
-.cap-btn.danger:hover { color: #fff; background: var(--danger); border-color: var(--danger); }
+.cap-btn svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+.cap-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+.cap-btn.danger {
+  color: var(--danger);
+}
+.cap-btn.danger:hover {
+  color: #fff;
+  background: var(--danger);
+  border-color: var(--danger);
+}
 .cap-props-preview img {
   width: 100%; max-height: 180px; object-fit: contain;
   border-radius: 10px; background: var(--surface-subtle);

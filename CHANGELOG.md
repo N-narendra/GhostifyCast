@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.3.6] — 2026-12-19
+### Improved
+- **Captures Card UI Redesign:** Replaced plain text buttons with a sleek 5-column SVG icon action bar (`Copy`, `Cut`, `Share`, `Info`, `Delete`) on a subtle divided footer, added `PNG` / `MP4` corner badges, hover elevation & thumbnail zoom, and added `?v=1.3.6` cache-busting on `styles.css` / `app.js` so updates never display stale unstyled buttons.
+
 ## [1.3.5] — 2026-12-19
 ### Fixed
 - **In-App Auto-Update Hang (`adb.exe` Lock):** Fixed silent updates getting stuck in Windows RestartManager when the bundled `adb.exe` server was still running. `InitializeSetup()` now cleanly terminates `ghostifycast.exe`, `scrcpy.exe`, and `adb.exe` before replacing files.
