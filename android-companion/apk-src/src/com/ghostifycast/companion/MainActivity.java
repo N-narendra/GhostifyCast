@@ -255,6 +255,27 @@ public class MainActivity extends Activity {
         chipRow.addView(chipIp);
         chipRow.addView(chipUpdate);
 
+        // One-tap Screen Timeout shortcut (zero permissions — opens Android Display Settings)
+        TextView chipTimeout = new TextView(this);
+        chipTimeout.setText("Screen Timeout (Display Settings)");
+        chipTimeout.setTextSize(12f);
+        chipTimeout.setTypeface(null, Typeface.BOLD);
+        chipTimeout.setTextColor(Color.parseColor("#334155"));
+        chipTimeout.setGravity(Gravity.CENTER);
+        chipTimeout.setPadding(dp(14), dp(10), dp(14), dp(10));
+        chipTimeout.setBackground(pill(Color.WHITE, Color.parseColor("#DFE6F2"), 1, 99));
+        LinearLayout.LayoutParams toLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        toLp.topMargin = dp(10);
+        root.addView(chipTimeout, toLp);
+        chipTimeout.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
+            } catch (Exception e) {
+                setStatus("Open Settings → Display → Screen timeout");
+            }
+        });
+
         // Subtle footer link for Terms & Privacy
         TextView legalLink = new TextView(this);
         legalLink.setText("Terms & Privacy");

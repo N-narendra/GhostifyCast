@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [Android 1.3.5] — 2026-12-19
+### Added
+- **Screen Timeout Shortcut:** Added a one-tap **Screen Timeout (Display Settings)** button on the Android companion home screen to open Display Settings directly — zero extra permissions, fully Play-Protect safe.
+
 ## [1.4.8] — 2026-12-19
 ### Added
 - **Windows Audio Mute & Volume Slider:** Added a smooth pill volume slider (`0–100%`) with dynamic mute/unmute icon right in the top toolbar, powered by a Web Audio `GainNode` for click-free real-time adjustments (saved across restarts).

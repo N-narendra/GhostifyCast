@@ -1,7 +1,7 @@
 {
-  "versionCode": 23,
-  "versionName": "1.3.4",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.4-debug.apk",
+  "versionCode": 24,
+  "versionName": "1.3.5",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.5-debug.apk",
   "size": 168899,
-  "notes": "Removed restricted 'Display over other apps' permission (SYSTEM_ALERT_WINDOW) that triggered Android 'App was denied access' & Play Protect blocks. Keeps UTF-8 fix and 30s wake-lock renewal."
+  "notes": "Added one-tap 'Screen Timeout (Display Settings)' button on the home screen (zero extra permissions, Play-Protect safe)."
 }
