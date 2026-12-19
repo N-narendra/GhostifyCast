@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.3.4] — 2026-12-19
+### Added
+- **Hardware-Accelerated Recording (NVENC / AMF / QSV):** Wired auto-detected GPU vendor hints into the Rust recorder (`src/recorder.rs`). Rotated MP4 segment normalization now probes and uses `h264_nvenc`, `h264_amf`, or `h264_qsv` (with automatic `libx264` CPU fallback) for faster, low-CPU exports.
+- **Encoder Logging:** Activity log and `/api/stream/record` response now report which encoder finalized each MP4 (`NVIDIA NVENC`, `AMD AMF`, `Intel Quick Sync`, `CPU (libx264)`, or `Stream Copy`).
+
 ## [1.3.3] — 2026-12-19
 ### Fixed
 - **Rotation-Safe MP4 Recording:** Automatically splits H.264 segments whenever the phone rotates between portrait and landscape mid-recording, normalizing and concatenating them cleanly (`scale + pad`) so videos never turn blank or glitched.

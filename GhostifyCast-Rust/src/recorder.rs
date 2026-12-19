@@ -5,16 +5,145 @@
 //! - Gatekeeps audio recording to start ONLY after the first video keyframe is written,
 //!   ensuring video & audio both start at t = 0.000s with zero drift/delay.
 //! - Uses fast `-c:v copy` when no rotation occurred, and auto-normalizes/concats
-//!   segments with `scale + pad` when rotated so the full video plays smoothly.
+//!   segments with `scale + pad` using GPU hardware acceleration
+//!   (NVIDIA NVENC / AMD AMF / Intel Quick Sync) with automatic `libx264` fallback.
 
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
 use crate::protocol::split_annexb_nals;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HwEncoder {
+    Nvenc,
+    Amf,
+    Qsv,
+    Software,
+}
+
+impl HwEncoder {
+    pub fn ffmpeg_name(self) -> &'static str {
+        match self {
+            HwEncoder::Nvenc => "h264_nvenc",
+            HwEncoder::Amf => "h264_amf",
+            HwEncoder::Qsv => "h264_qsv",
+            HwEncoder::Software => "libx264",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            HwEncoder::Nvenc => "NVIDIA NVENC",
+            HwEncoder::Amf => "AMD AMF",
+            HwEncoder::Qsv => "Intel Quick Sync",
+            HwEncoder::Software => "CPU (libx264)",
+        }
+    }
+
+    fn args(self) -> &'static [&'static str] {
+        match self {
+            HwEncoder::Nvenc => &[
+                "-c:v",
+                "h264_nvenc",
+                "-preset",
+                "p1",
+                "-tune",
+                "ll",
+                "-rc",
+                "vbr",
+                "-cq",
+                "21",
+                "-b:v",
+                "0",
+                "-pix_fmt",
+                "yuv420p",
+            ],
+            HwEncoder::Amf => &[
+                "-c:v",
+                "h264_amf",
+                "-quality",
+                "speed",
+                "-rc",
+                "cqp",
+                "-qp_i",
+                "21",
+                "-qp_p",
+                "21",
+                "-pix_fmt",
+                "yuv420p",
+            ],
+            HwEncoder::Qsv => &[
+                "-c:v",
+                "h264_qsv",
+                "-preset",
+                "veryfast",
+                "-global_quality",
+                "21",
+                "-pix_fmt",
+                "yuv420p",
+            ],
+            HwEncoder::Software => &[
+                "-c:v",
+                "libx264",
+                "-preset",
+                "ultrafast",
+                "-crf",
+                "21",
+                "-pix_fmt",
+                "yuv420p",
+            ],
+        }
+    }
+}
+
+static DETECTED_HW_ENC: OnceLock<HwEncoder> = OnceLock::new();
+
+fn probe_encoder(enc: HwEncoder) -> bool {
+    let mut cmd = hidden_ffmpeg();
+    cmd.args([
+        "-y",
+        "-loglevel",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        "color=black:s=256x256:d=0.04:r=25",
+        "-frames:v",
+        "1",
+    ]);
+    cmd.args(enc.args());
+    cmd.args(["-f", "null", "-"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    cmd.status().map(|s| s.success()).unwrap_or(false)
+}
+
+/// Detects the best working GPU H.264 encoder for FFmpeg (cached once per process).
+pub fn detect_hw_encoder(gpu_hint: &str) -> HwEncoder {
+    *DETECTED_HW_ENC.get_or_init(|| {
+        let hint = gpu_hint.to_lowercase();
+        let candidates = if hint.contains("nvidia") {
+            [HwEncoder::Nvenc, HwEncoder::Qsv, HwEncoder::Amf]
+        } else if hint.contains("amd") || hint.contains("radeon") {
+            [HwEncoder::Amf, HwEncoder::Qsv, HwEncoder::Nvenc]
+        } else if hint.contains("intel") {
+            [HwEncoder::Qsv, HwEncoder::Nvenc, HwEncoder::Amf]
+        } else {
+            [HwEncoder::Nvenc, HwEncoder::Amf, HwEncoder::Qsv]
+        };
+        for enc in candidates {
+            if probe_encoder(enc) {
+                return enc;
+            }
+        }
+        HwEncoder::Software
+    })
+}
 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -58,6 +187,8 @@ struct CachedKey {
 pub struct Recorder {
     cache: Mutex<CachedKey>,
     session: Mutex<Option<RecSession>>,
+    gpu_hint: Mutex<String>,
+    pub last_encoder: Mutex<String>,
     pub last_error: Mutex<Option<String>>,
 }
 
@@ -141,8 +272,19 @@ impl Recorder {
         Self {
             cache: Mutex::new(CachedKey::default()),
             session: Mutex::new(None),
+            gpu_hint: Mutex::new(String::new()),
+            last_encoder: Mutex::new(String::new()),
             last_error: Mutex::new(None),
         }
+    }
+
+    pub fn set_gpu_hint(&self, hint: impl Into<String>) {
+        *self.gpu_hint.lock().unwrap() = hint.into();
+    }
+
+    pub fn active_encoder(&self) -> HwEncoder {
+        let hint = self.gpu_hint.lock().unwrap().clone();
+        detect_hw_encoder(&hint)
     }
 
     pub fn cache_h264(&self, chunk: &[u8]) {
@@ -390,10 +532,14 @@ impl Recorder {
                 *self.last_error.lock().unwrap() = Some(msg.clone());
                 return Err(msg);
             }
+            *self.last_encoder.lock().unwrap() = "Stream Copy".to_string();
             return Ok(Some(sess.output_path));
         }
 
         // Rotation path: normalize every segment to the first segment's dimensions so NOTHING goes blank!
+        // Uses detected GPU hardware encoder (NVENC / AMF / QSV) with automatic libx264 fallback.
+        let hw_enc = self.active_encoder();
+        let mut used_enc = hw_enc;
         let (target_w, target_h) = probe_video_size(&seg_infos[0].0).unwrap_or((1280, 720));
         let target_w = (target_w / 2) * 2;
         let target_h = (target_h / 2) * 2;
@@ -407,8 +553,9 @@ impl Recorder {
                 "scale={target_w}:{target_h}:force_original_aspect_ratio=decrease,\
                  pad={target_w}:{target_h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1"
             );
-            let out = hidden_ffmpeg()
-                .args([
+            let run_norm = |enc: HwEncoder| {
+                let mut cmd = hidden_ffmpeg();
+                cmd.args([
                     "-y",
                     "-loglevel",
                     "error",
@@ -424,25 +571,24 @@ impl Recorder {
                     &vf,
                     "-r",
                     "30",
-                    "-c:v",
-                    "libx264",
-                    "-preset",
-                    "ultrafast",
-                    "-crf",
-                    "21",
-                    "-pix_fmt",
-                    "yuv420p",
-                    &norm_path.to_string_lossy(),
-                ])
-                .stdout(Stdio::null())
-                .stderr(Stdio::piped())
-                .output();
-            if let Ok(o) = out {
-                if o.status.success() && norm_path.exists() {
-                    norm_mp4s.push(norm_path);
-                }
+                ]);
+                cmd.args(enc.args());
+                cmd.arg(&norm_path.to_string_lossy().to_string())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::piped())
+                    .output()
+            };
+
+            let mut ok = matches!(run_norm(used_enc), Ok(o) if o.status.success() && norm_path.exists());
+            if !ok && used_enc != HwEncoder::Software {
+                used_enc = HwEncoder::Software;
+                ok = matches!(run_norm(HwEncoder::Software), Ok(o) if o.status.success() && norm_path.exists());
+            }
+            if ok {
+                norm_mp4s.push(norm_path);
             }
         }
+        *self.last_encoder.lock().unwrap() = used_enc.label().to_string();
 
         if norm_mp4s.is_empty() {
             cleanup_all(&seg_infos, &sess.audio_tmp, &extras);

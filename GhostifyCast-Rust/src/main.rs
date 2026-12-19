@@ -1033,8 +1033,13 @@ async fn api_record(State(st): State<Arc<AppState>>, body: Option<Json<Value>>) 
         return match res {
             Ok(Some(p)) => {
                 let name = p.file_name().unwrap_or_default().to_string_lossy().to_string();
-                st.log(format!("Recording saved: {name}"), "info");
-                Json(json!({ "ok": true, "recording": false, "file": name, "url": format!("/captures/{name}") }))
+                let enc = st.recorder.last_encoder.lock().unwrap().clone();
+                if enc.is_empty() {
+                    st.log(format!("Recording saved: {name}"), "info");
+                } else {
+                    st.log(format!("Recording saved: {name} [{enc}]"), "info");
+                }
+                Json(json!({ "ok": true, "recording": false, "file": name, "encoder": enc, "url": format!("/captures/{name}") }))
             }
             Ok(None) => Json(json!({ "ok": false, "recording": false, "error": "No frames recorded." })),
             Err(e) => {
@@ -1584,6 +1589,9 @@ async fn main() {
         hw_caps: detect_system_capabilities(),
     });
     state.aoa.lock().await.set_stay_awake(sa);
+    if let Some(gpu_name) = state.hw_caps.get("gpu").and_then(|v| v.as_str()) {
+        state.recorder.set_gpu_hint(gpu_name);
+    }
 
     // Spawn UDP discovery & Wi-Fi TCP stream server
     tokio::spawn(run_udp_discovery());
