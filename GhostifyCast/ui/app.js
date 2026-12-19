@@ -437,6 +437,10 @@
     const res = await api("/api/app/update/install", { method: "POST", body: JSON.stringify({ url: pendingUpdateUrl }) });
     if (res.ok) {
       $("appUpdateStatus").textContent = res.message || "Installing update — restarting…";
+      // Close the old app window immediately so only the newly updated window stays open
+      setTimeout(() => {
+        try { window.open("", "_self"); window.close(); } catch {}
+      }, 350);
     } else {
       $("btnDownloadAppUpdate").disabled = false;
       $("appUpdateStatus").textContent = res.error || "Update install failed";

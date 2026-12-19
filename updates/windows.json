@@ -1,6 +1,6 @@
 {
-  "version": "1.3.9",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.3.9.exe",
+  "version": "1.3.10",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.3.10.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Replaced native browser delete popup with a sleek in-app Delete Confirmation modal."
+  "notes": "Automatically closes the old app window when installing an update so only the newly updated window opens."
 }

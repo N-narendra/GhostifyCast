@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.3.10] — 2026-12-19
+### Fixed
+- **Auto-Close Old Window on Update:** After starting an in-app update, the old GhostifyCast window now closes automatically so only the single newly updated window stays open.
+
 ## [1.3.9] — 2026-12-19
 ### Improved
 - **In-App Delete Confirmation Modal:** Replaced the native browser `127.0.0.1:53542 says` confirm dialog when deleting captures with a themed in-app modal featuring a trash icon badge, filename preview, `Escape`/backdrop dismiss, and a red `Delete` action button.
