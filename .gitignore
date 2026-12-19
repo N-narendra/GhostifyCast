@@ -32,3 +32,9 @@ GhostifyCast-v1.2.6-*.apk
 *.jks
 *.pem
 .env
+
+# Temporarily exclude Python backend from GitHub (Rust-only showcase)
+GhostifyCast/backend/
+GhostifyCast/main.py
+GhostifyCast/requirements.txt
+GhostifyCast/Launch GhostifyCast.bat

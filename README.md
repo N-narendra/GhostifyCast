@@ -1,43 +1,62 @@
-# GhostifyCast
+<p align="center">
+  <img src="docs/screenshots/ghostify-logo.png" alt="GhostifyCast Logo" width="110" />
+</p>
 
-Ultra-low-latency **Android-only casting studio for Windows** — supporting **USB Plug & Play (no USB Debugging)**, **Wi-Fi Cast**, and **ADB / scrcpy**, with **OBS Virtual Camera**, **MP4 + AAC Recording**, **Screenshots**, **Live Phone Temperature**, **Stay Awake**, and **built-in Auto-Updates**.
+<h1 align="center">GhostifyCast</h1>
 
-## Direct Downloads (v1.2.7)
-- **Windows App (`.exe`, ~5.2 MB):** [Download GhostifyCast-v1.2.7-win-x64.exe](https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-v1.2.7-win-x64.exe)
-- **Android Companion APK (`~164 KB`):** [Download GhostifyCast-v1.2.7-debug.apk](https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.2.7-debug.apk)
+<p align="center">
+  Ultra-low-latency <strong>Android-only casting studio for Windows</strong> built in <strong>Rust</strong> (~11.6 MB RAM, ~5.2 MB <code>.exe</code>) — supporting <strong>USB Plug &amp; Play (no USB Debugging)</strong>, <strong>Wi-Fi Cast</strong>, and <strong>ADB / scrcpy</strong>.
+</p>
 
-## Highlights
-- **Native Rust Desktop Engine (`GhostifyCast-Rust/`):** Standalone `~5.2 MB` Windows `.exe` using only **`~11.6 MB` RAM** (`0.0%` idle CPU), powered by `tokio`, `axum`, `rusb` (vendored `libusb`), and `rustls`.
-- **Android Companion APK (`v1.2.7`):** Tiny `164 KB` zero-dependency Java APK (`android-companion/apk-src/`) with USB No-Debug (AOA 1.0/2.0), Wi-Fi auto-discovery, live connection badge, `Stay Awake`, device temperature telemetry, Terms & Privacy consent, and background auto-update checks.
-- **USB No-Debug (AOA) & Wi-Fi Cast:** Works out of the box without enabling USB Debugging, plus bundled `scrcpy v5.1` support for ADB mode.
-- **GPU WebCodecs Decoding:** Smooth 60 FPS H.264 decoding with auto-selected hardware acceleration (`NVIDIA NVDEC`, `AMD AMF`, `Intel Quick Sync`, or software fallback).
-- **Virtual Camera (`GhostifyCast Virtual Camera`):** Ready for OBS Studio, Discord, Zoom, and browsers with aspect ratio, crop, zoom, blur/green background fill, and rotation controls.
+<p align="center">
+  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-v1.2.7-win-x64.exe"><strong>⬇ Download Windows EXE (v1.2.7)</strong></a>
+  &nbsp;&nbsp;•&nbsp;&nbsp;
+  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.2.7-debug.apk"><strong>⬇ Download Android APK (v1.2.7)</strong></a>
+</p>
+
+---
+
+## Preview
+
+### Modern Windows UI — Live USB Cast + Phone Temp & Battery
+![GhostifyCast Live Mirror UI](docs/screenshots/live-mirror-ui.jpg)
+
+### Smooth Full-Screen Landscape Gaming (USB No-Debug AOA)
+![GhostifyCast BGMI USB Cast](docs/screenshots/bgmi-usb-cast.jpg)
+
+---
+
+## Key Features
+- **Native Rust Engine (`GhostifyCast-Rust/`):** Standalone `~5.2 MB` Windows executable using only **`~11.6 MB` RAM** and **`0.0%` idle CPU** (`tokio`, `axum`, `rusb` with vendored `libusb`, `rustls`).
+- **USB No-Debug (AOA) & Wi-Fi Cast:** Plug in and mirror without enabling USB Debugging, or cast wirelessly on the same Wi-Fi network with auto-discovery.
+- **Tiny Android Companion APK (`~164 KB`):** Zero external dependencies, live connection badge, `Stay Awake`, device temperature telemetry, Terms & Privacy consent, and background auto-update checks.
+- **GPU WebCodecs Decoding:** Auto-selects `NVIDIA NVDEC`, `AMD AMF`, or `Intel Quick Sync` (with software fallback).
+- **Recording & Screenshots:** Instant PNG screenshots and buffered H.264 + AAC MP4 recordings.
+- **Virtual Camera (`GhostifyCast Virtual Camera`):** Optional one-click installer for OBS Studio, Discord, Zoom, and browsers.
 - **Zero-Cloud Privacy:** 100% local USB / LAN Wi-Fi streaming — no cloud relay, no ads, no tracking.
 
 ## Quick Start
 
-### Windows (Native Rust — Recommended)
+### Windows (Native Rust)
 ```powershell
 cd GhostifyCast-Rust
 cargo build --release
 .\Launch GhostifyCast Rust.bat
 ```
+Or download and run **[GhostifyCast-v1.2.7-win-x64.exe](https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-v1.2.7-win-x64.exe)** directly.
 
 ### Android Companion APK
-- Install **`GhostifyCast-v1.2.7-debug.apk`** on your Android phone (Android 6.0+).
-- Future updates push automatically over Wi-Fi (`http://<PC_IP>:53543/`) or a custom HTTPS JSON manifest URL.
-
-### Windows (Python Fallback)
-```powershell
-cd GhostifyCast
-.\Launch GhostifyCast.bat
-```
+- Download & install **[GhostifyCast-v1.2.7-debug.apk](https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.2.7-debug.apk)** (Android 6.0+).
+- Updates automatically over Wi-Fi (`http://<PC_IP>:53543/`) or a custom HTTPS manifest URL.
 
 ## Project Structure
 ```text
-├── GhostifyCast-Rust/        # Native Rust Windows server & launcher (v1.2.7)
-├── GhostifyCast/             # Shared UI (HTML/CSS/JS), Python backend, scrcpy & Virtual Cam tools
+├── GhostifyCast-Rust/        # Native Rust Windows backend & launcher (v1.2.7)
+├── GhostifyCast/ui/          # Clean HTML / CSS / JS studio interface
+├── GhostifyCast/tools/       # Bundled scrcpy v5.1 & UnityCapture Virtual Cam filters
 ├── android-companion/        # Zero-dependency Android APK source (v1.2.7)
+├── docs/screenshots/         # Preview images
+├── releases/                 # Pre-built Windows EXE (v1.2.7)
 └── GhostifyCast-v1.2.7-debug.apk
 ```
 
