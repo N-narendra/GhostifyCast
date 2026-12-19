@@ -257,6 +257,69 @@
     if (selfTestActive) switchView("mirror");
   });
 
+  // ---- Stick-Man Motion Graphic "How to Use" Guide ----
+  const HOWTO_SCENES = [
+    { label: "Step 1 of 4 — Install the Android App", caption: "Install the GhostifyCast APK on your Android phone (Android 6.0+). No USB Debugging needed." },
+    { label: "Step 2 of 4 — Connect via USB or Wi-Fi", caption: "Plug in your USB cable or join the same Wi-Fi network as your Windows PC." },
+    { label: "Step 3 of 4 — Tap Allow on Your Phone", caption: "Click Start Mirroring on Windows and tap Allow / Start Now when the prompt pops up." },
+    { label: "Step 4 of 4 — Stream, Record & OBS Cam", caption: "Enjoy smooth 60 FPS casting with audio, MP4 recording, live phone Temp, and GhostifyCast Virtual Camera." },
+  ];
+  let howtoIdx = 0;
+  let howtoTimer = null;
+  let howtoPlaying = true;
+
+  function renderHowToScene(idx) {
+    howtoIdx = (idx + HOWTO_SCENES.length) % HOWTO_SCENES.length;
+    $("howtoStage").setAttribute("data-scene", String(howtoIdx));
+    $("howtoSceneLabel").textContent = HOWTO_SCENES[howtoIdx].label;
+    $("howtoCaption").textContent = HOWTO_SCENES[howtoIdx].caption;
+    $("howtoProgressBar").style.width = `${((howtoIdx + 1) / HOWTO_SCENES.length) * 100}%`;
+    document.querySelectorAll("#howtoSteps [data-htstep]").forEach((b) => {
+      b.classList.toggle("active", Number(b.dataset.htstep) === howtoIdx);
+    });
+  }
+
+  function startHowToLoop() {
+    if (howtoTimer) clearInterval(howtoTimer);
+    howtoPlaying = true;
+    $("btnHowToPlayPause").textContent = "Pause";
+    howtoTimer = setInterval(() => renderHowToScene(howtoIdx + 1), 3200);
+  }
+
+  function stopHowToLoop() {
+    if (howtoTimer) { clearInterval(howtoTimer); howtoTimer = null; }
+    howtoPlaying = false;
+    $("btnHowToPlayPause").textContent = "Play";
+  }
+
+  if ($("btnOpenHowTo")) {
+    $("btnOpenHowTo").addEventListener("click", () => {
+      renderHowToScene(0);
+      $("howToModal").classList.add("open");
+      startHowToLoop();
+    });
+  }
+  $("btnHowToClose").addEventListener("click", () => {
+    stopHowToLoop();
+    $("howToModal").classList.remove("open");
+  });
+  $("howToModal").addEventListener("click", (e) => {
+    if (e.target.id === "howToModal") {
+      stopHowToLoop();
+      $("howToModal").classList.remove("open");
+    }
+  });
+  $("btnHowToPlayPause").addEventListener("click", () => {
+    if (howtoPlaying) stopHowToLoop();
+    else startHowToLoop();
+  });
+  document.querySelectorAll("#howtoSteps [data-htstep]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      renderHowToScene(Number(btn.dataset.htstep));
+      if (howtoPlaying) startHowToLoop();
+    });
+  });
+
   // ---- About Modal ----
   $("btnAbout").addEventListener("click", () => $("aboutModal").classList.add("open"));
   $("btnCloseAbout").addEventListener("click", () => $("aboutModal").classList.remove("open"));

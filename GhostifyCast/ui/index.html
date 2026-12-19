@@ -183,6 +183,11 @@
                   <button class="card-btn" data-goto="sources">Open Devices</button>
                 </article>
               </div>
+
+              <button class="guide-trigger-pill mt" id="btnOpenHowTo">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"/></svg>
+                <span>How to Use This App — Animated Guide</span>
+              </button>
             </div>
           </div>
         </section>
@@ -743,6 +748,138 @@
       <div class="btn-row end mt-sm">
         <button class="card-btn" id="btnLegalModalClose">Close</button>
         <button class="primary-pill" id="btnLegalModalAgree">I Agree</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- How to Use Stick-Man Motion Graphic Modal -->
+  <div class="modal-backdrop" id="howToModal" style="z-index:1260">
+    <div class="modal howto-modal">
+      <div class="row-between">
+        <div>
+          <h3 style="margin:0">How to Use Ghostify<span class="brand-accent">Cast</span></h3>
+          <small class="meta-line" id="howtoSceneLabel">Step 1 of 4 — Install the Android App</small>
+        </div>
+        <button class="win-btn" id="btnHowToClose" title="Close">×</button>
+      </div>
+
+      <div class="howto-stage" id="howtoStage" data-scene="0">
+        <svg class="howto-svg" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
+          <!-- Floor & soft studio glow -->
+          <ellipse cx="320" cy="226" rx="250" ry="18" class="ht-shadow" />
+          <line x1="60" y1="224" x2="580" y2="224" class="ht-floor" />
+
+          <!-- Stick Man (left-center) -->
+          <g class="ht-stickman">
+            <circle cx="155" cy="92" r="20" class="ht-line ht-head" />
+            <!-- Eyes & smile -->
+            <circle cx="149" cy="89" r="2.2" class="ht-fill" />
+            <circle cx="161" cy="89" r="2.2" class="ht-fill" />
+            <path d="M148 97 Q155 103 162 97" class="ht-line-sm" />
+            <!-- Torso -->
+            <line x1="155" y1="112" x2="155" y2="168" class="ht-line" />
+            <!-- Legs -->
+            <line x1="155" y1="168" x2="136" y2="222" class="ht-line" />
+            <line x1="155" y1="168" x2="176" y2="222" class="ht-line" />
+            <!-- Left Arm -->
+            <line x1="155" y1="126" x2="122" y2="154" class="ht-line" />
+            <!-- Right Arm (animated pointing / holding) -->
+            <g class="ht-arm-r">
+              <line x1="155" y1="126" x2="212" y2="140" class="ht-line" />
+              <circle cx="215" cy="141" r="4" class="ht-fill-accent" />
+            </g>
+          </g>
+
+          <!-- Android Phone -->
+          <g class="ht-phone">
+            <rect x="220" y="96" width="66" height="118" rx="12" class="ht-device" />
+            <rect x="226" y="106" width="54" height="92" rx="6" class="ht-screen" />
+            <circle cx="253" cy="206" r="3" class="ht-fill-muted" />
+            <!-- Scene 1: Download arrow into phone -->
+            <g class="ht-sc ht-sc-0">
+              <path d="M253 122 V158 M242 148 L253 159 L264 148" class="ht-accent-stroke ht-bounce" />
+              <rect x="236" y="170" width="34" height="16" rx="8" class="ht-accent-fill" />
+              <text x="253" y="181" text-anchor="middle" class="ht-mini-txt">APK</text>
+            </g>
+            <!-- Scene 2: USB / Wi-Fi icons -->
+            <g class="ht-sc ht-sc-1">
+              <circle cx="253" cy="152" r="16" class="ht-soft-fill" />
+              <path d="M245 150 Q253 142 261 150 M248 155 Q253 150 258 155" class="ht-accent-stroke" />
+              <circle cx="253" cy="160" r="2.5" class="ht-fill-accent" />
+            </g>
+            <!-- Scene 3: Tap Allow ripple -->
+            <g class="ht-sc ht-sc-2">
+              <circle cx="253" cy="154" r="12" class="ht-ripple" />
+              <rect x="234" y="144" width="38" height="18" rx="9" class="ht-ok-fill" />
+              <text x="253" y="156" text-anchor="middle" class="ht-mini-txt">ALLOW</text>
+            </g>
+            <!-- Scene 4: Live streaming badge -->
+            <g class="ht-sc ht-sc-3">
+              <rect x="232" y="114" width="42" height="14" rx="7" class="ht-ok-fill" />
+              <text x="253" y="124" text-anchor="middle" class="ht-mini-txt">LIVE</text>
+              <rect x="234" y="136" width="38" height="24" rx="4" class="ht-accent-soft" />
+              <rect x="234" y="166" width="38" height="10" rx="3" class="ht-soft-fill" />
+              <rect x="234" y="180" width="26" height="8" rx="3" class="ht-soft-fill" />
+            </g>
+          </g>
+
+          <!-- Connection Cable / Wi-Fi Signal between Phone & Laptop -->
+          <g class="ht-conn">
+            <path d="M288 155 C330 155, 345 155, 388 155" class="ht-cable ht-dash" />
+            <circle cx="338" cy="155" r="5" class="ht-packet" />
+            <g class="ht-sc ht-sc-1">
+              <text x="338" y="138" text-anchor="middle" class="ht-label-txt">USB / Wi-Fi</text>
+            </g>
+            <g class="ht-sc ht-sc-3">
+              <text x="338" y="138" text-anchor="middle" class="ht-label-txt">60 FPS</text>
+            </g>
+          </g>
+
+          <!-- Windows Laptop -->
+          <g class="ht-laptop">
+            <rect x="392" y="88" width="168" height="114" rx="10" class="ht-device" />
+            <rect x="401" y="96" width="150" height="96" rx="5" class="ht-screen" />
+            <path d="M376 204 H576 L566 218 H386 Z" class="ht-base" />
+            <!-- Laptop screen content per scene -->
+            <g class="ht-sc ht-sc-0">
+              <rect x="424" y="116" width="104" height="56" rx="8" class="ht-soft-fill" />
+              <text x="476" y="142" text-anchor="middle" class="ht-screen-title">GhostifyCast</text>
+              <text x="476" y="158" text-anchor="middle" class="ht-screen-sub">Ready on Windows</text>
+            </g>
+            <g class="ht-sc ht-sc-1">
+              <circle cx="476" cy="144" r="20" class="ht-ripple" />
+              <text x="476" y="148" text-anchor="middle" class="ht-screen-sub">Connecting…</text>
+            </g>
+            <g class="ht-sc ht-sc-2">
+              <rect x="426" y="114" width="100" height="60" rx="6" class="ht-accent-soft" />
+              <text x="476" y="148" text-anchor="middle" class="ht-screen-title">Syncing HD…</text>
+            </g>
+            <g class="ht-sc ht-sc-3">
+              <rect x="410" y="105" width="132" height="62" rx="5" class="ht-accent-fill" />
+              <polygon points="468,124 468,148 490,136" fill="#fff" opacity="0.92" />
+              <rect x="410" y="172" width="38" height="12" rx="6" class="ht-ok-fill" />
+              <text x="429" y="181" text-anchor="middle" class="ht-mini-txt">REC</text>
+              <rect x="454" y="172" width="44" height="12" rx="6" class="ht-soft-fill" />
+              <text x="476" y="181" text-anchor="middle" class="ht-mini-dark">OBS</text>
+              <rect x="504" y="172" width="38" height="12" rx="6" class="ht-soft-fill" />
+              <text x="523" y="181" text-anchor="middle" class="ht-mini-dark">35°C</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <p class="howto-caption" id="howtoCaption">Install the GhostifyCast APK on your Android phone (Android 6.0+). No USB Debugging needed.</p>
+
+      <div class="howto-progress"><div class="howto-progress-bar" id="howtoProgressBar"></div></div>
+
+      <div class="row-between mt-sm">
+        <div class="vcam-chip-row" id="howtoSteps">
+          <button class="tool-pill active" data-htstep="0">1. Install</button>
+          <button class="tool-pill" data-htstep="1">2. Connect</button>
+          <button class="tool-pill" data-htstep="2">3. Allow</button>
+          <button class="tool-pill" data-htstep="3">4. Stream</button>
+        </div>
+        <button class="primary-pill" id="btnHowToPlayPause">Pause</button>
       </div>
     </div>
   </div>
