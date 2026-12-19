@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.3.7] — 2026-12-19
+### Improved
+- **Bitrate Presets (`20 / 30 / 50 Mbps`):** Replaced the free-form bitrate input in **Settings** with a clean dropdown preset selector (`20 Mbps (Balanced)`, `30 Mbps (High)`, and `50 Mbps (Max)`). Older saved values automatically map to the closest preset.
+
 ## [1.3.6] — 2026-12-19
 ### Improved
 - **Captures Card UI Redesign:** Replaced plain text buttons with a sleek 5-column SVG icon action bar (`Copy`, `Cut`, `Share`, `Info`, `Delete`) on a subtle divided footer, added `PNG` / `MP4` corner badges, hover elevation & thumbnail zoom, and added `?v=1.3.6` cache-busting on `styles.css` / `app.js` so updates never display stale unstyled buttons.

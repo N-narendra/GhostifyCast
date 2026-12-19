@@ -536,7 +536,7 @@ fn default_settings() -> Value {
         "theme": "light",
         "resolution": 1600,
         "fps": 60,
-        "bitrate_mbps": 10,
+        "bitrate_mbps": 20,
         "enable_audio": true,
         "stay_awake": true,
         "turn_screen_off": false,

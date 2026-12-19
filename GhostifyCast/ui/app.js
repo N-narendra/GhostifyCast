@@ -681,7 +681,8 @@
     applyTheme(appState.settings.theme || "light");
     $("setResolution").value = String(appState.settings.resolution ?? 1280);
     $("setFps").value = String(appState.settings.fps ?? 60);
-    $("setBitrate").value = String(appState.settings.bitrate_mbps ?? 8);
+    const savedBr = Number(appState.settings.bitrate_mbps ?? 20);
+    $("setBitrate").value = savedBr >= 40 ? "50" : savedBr >= 25 ? "30" : "20";
     $("setAudio").checked = Boolean(appState.settings.enable_audio);
     uiSoundsEnabled = appState.settings.ui_sounds !== false;
     if ($("setUiSounds")) $("setUiSounds").checked = uiSoundsEnabled;
