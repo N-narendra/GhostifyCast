@@ -1,6 +1,6 @@
 {
-  "version": "1.2.7",
+  "version": "1.2.8",
   "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.2.7.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Native Rust engine (~11.6 MB RAM), USB No-Debug AOA, Wi-Fi Cast, live phone temperature, Stay Awake, system capability detection, and GitHub auto-updates."
+  "notes": "[TEST UPDATE] Dummy v1.2.8 release to verify live GitHub auto-update fetching and popup."
 }
