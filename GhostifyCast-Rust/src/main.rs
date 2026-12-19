@@ -571,8 +571,18 @@ fn locate_base_dir() -> (PathBuf, PathBuf) {
     (cwd.clone(), cwd.parent().unwrap_or(&cwd).to_path_buf())
 }
 
+fn hidden_cmd<S: AsRef<std::ffi::OsStr>>(program: S) -> Command {
+    let mut cmd = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd
+}
+
 fn ffmpeg_available() -> bool {
-    Command::new("ffmpeg")
+    hidden_cmd("ffmpeg")
         .arg("-version")
         .output()
         .map(|o| o.status.success())
@@ -662,7 +672,7 @@ async fn fetch_update_manifest(url: &str) -> Result<Value, String> {
 
 #[cfg(windows)]
 fn vcam_registered_name() -> Option<String> {
-    let out = Command::new("reg")
+    let out = hidden_cmd("reg")
         .args([
             "query",
             r"HKLM\SOFTWARE\Classes\CLSID\{860BB310-5D01-11d0-BD3B-00A0C911CE86}\Instance",
@@ -688,7 +698,7 @@ fn detect_system_capabilities() -> Value {
         "ARM64" => "ARM64",
         other => other,
     };
-    let cpu_name = Command::new("reg")
+    let cpu_name = hidden_cmd("reg")
         .args([
             "query",
             r"HKLM\HARDWARE\DESCRIPTION\System\CentralProcessor\0",
@@ -706,7 +716,7 @@ fn detect_system_capabilities() -> Value {
         })
         .unwrap_or_else(|| "x64 Processor".to_string());
 
-    let gpu_out = Command::new("powershell")
+    let gpu_out = hidden_cmd("powershell")
         .args([
             "-NoProfile",
             "-Command",
@@ -1160,7 +1170,7 @@ async fn api_app_update_open(Json(body): Json<Value>) -> Json<Value> {
     if !(url.starts_with("https://") || url.starts_with("http://")) {
         return Json(json!({ "ok": false, "error": "Invalid update URL." }));
     }
-    let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
+    let _ = hidden_cmd("cmd").args(["/C", "start", "", url]).spawn();
     Json(json!({ "ok": true }))
 }
 
@@ -1199,7 +1209,7 @@ async fn api_vcam_install(State(st): State<Arc<AppState>>) -> Json<Value> {
     if !bat.is_file() {
         return Json(json!({ "ok": false, "error": "Install GhostifyCast Camera.bat not found." }));
     }
-    let _ = Command::new("powershell")
+    let _ = hidden_cmd("powershell")
         .args([
             "-NoProfile",
             "-Command",
@@ -1225,7 +1235,7 @@ async fn api_adb_devices(State(st): State<Arc<AppState>>) -> Json<Value> {
     let (scrcpy_p, adb_p) = scrcpy_paths(&st.base_dir);
     let mut devices = Vec::new();
     if let Some(adb) = &adb_p {
-        if let Ok(out) = Command::new(adb).arg("devices").output() {
+        if let Ok(out) = hidden_cmd(adb).arg("devices").output() {
             let text = String::from_utf8_lossy(&out.stdout);
             for line in text.lines().skip(1) {
                 let parts: Vec<&str> = line.split_whitespace().collect();
@@ -1250,7 +1260,7 @@ async fn api_scrcpy_start(State(st): State<Arc<AppState>>, Json(body): Json<Valu
     let (Some(scrcpy), _) = scrcpy_paths(&st.base_dir) else {
         return Json(json!({ "ok": false, "error": "scrcpy.exe not found in tools/scrcpy/" }));
     };
-    let mut cmd = Command::new(scrcpy);
+    let mut cmd = hidden_cmd(scrcpy);
     if !serial.is_empty() {
         cmd.args(["-s", serial]);
     }
@@ -1356,7 +1366,7 @@ fn open_app_window(url: &str) {
                 }
             }
         }
-        let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
+        let _ = hidden_cmd("cmd").args(["/C", "start", "", url]).spawn();
     }
 }
 
