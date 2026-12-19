@@ -1,6 +1,6 @@
 {
-  "version": "1.4.0",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.0.exe",
+  "version": "1.4.1",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.1.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Native Rust Virtual Camera engine! Streams live USB AOA & Wi-Fi H.264 directly to GhostifyCast Virtual Camera (OBS, Discord, Zoom, Meet) with live controls."
+  "notes": "Fixed Wi-Fi recording purple/green glitch (duplicate SPS & stale cache), moved temp segments out of Captures, fixed concat timescale, and added in-app MP4 Video Player & Lightbox with thumbnails!"
 }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.4.0" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.4.1" />
 </head>
 <body>
   <div class="app-shell">
@@ -889,6 +889,21 @@
     </div>
   </div>
 
+  <!-- In-App Video / Image Player Modal -->
+  <div class="modal-backdrop" id="capPlayerModal" style="z-index:1275">
+    <div class="modal cap-player-modal">
+      <div class="row-between" style="margin-bottom:10px">
+        <h3 id="capPlayerTitle" style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:85%">Preview</h3>
+        <button class="win-btn" id="btnCapPlayerClose" title="Close">×</button>
+      </div>
+      <div class="cap-player-stage" id="capPlayerStage"></div>
+      <div class="btn-row end mt-sm">
+        <button class="card-btn" id="btnCapPlayerFolder">Show in Folder</button>
+        <button class="primary-pill" id="btnCapPlayerDone">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Capture Delete Confirmation Modal -->
   <div class="modal-backdrop" id="capDeleteModal" style="z-index:1280">
     <div class="modal" style="width:390px">
@@ -962,6 +977,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.4.0"></script>
+  <script src="/ui/app.js?v=1.4.1"></script>
 </body>
 </html>

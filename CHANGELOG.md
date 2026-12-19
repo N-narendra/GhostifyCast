@@ -2,6 +2,14 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.4.1] — 2026-12-19
+### Added
+- **In-App MP4 Video Player & Image Lightbox:** Click any Capture card thumbnail to watch MP4 recordings with full controls & HTTP `Range` seeking (or inspect PNGs full-screen) right inside GhostifyCast. MP4 cards now show actual first-frame previews with a centered **Play** badge.
+
+### Fixed
+- **Wi-Fi Recording Color Glitch:** Removed duplicate SPS prepending on mid-recording rotation, started recordings only on fresh live keyframes, and cleared cached SPS/PPS/IDR on disconnect (`clear_cache()`).
+- **Temp Segment Clutter & Concat Reliability:** Moved all temporary recording/norm/concat files to `%TEMP%\ghostifycast_rec`, filtered `.tmp.*` & `0 KB` files from `/api/captures`, and added `-video_track_timescale 30000` so rotated MP4 segments merge cleanly.
+
 ## [1.4.0] — 2026-12-19
 ### Added
 - **Native Rust Virtual Camera (`src/virtual_cam.rs`):** Replaced the stubbed `/api/vcam/*` endpoints with a full native Rust → UnityCapture shared-memory pipeline (`UnityCapture_Data0` / `UnityCapture_Mutx0` / `UnityCapture_Sent0`). Streams live USB No-Debug AOA and Wi-Fi H.264 directly into **`GhostifyCast Virtual Camera`** for OBS Studio, Discord, Zoom, and Google Meet — zero Python required!

@@ -818,6 +818,39 @@
   $("btnScanDrivers").addEventListener("click", scanDrivers);
 
   // ---- Captures ----
+  let activePlayerName = "";
+  function openCapturePlayer(name, type, url) {
+    const modal = $("capPlayerModal");
+    const stage = $("capPlayerStage");
+    if (!modal || !stage) return;
+    activePlayerName = name;
+    $("capPlayerTitle").textContent = name;
+    if (type === "video") {
+      stage.innerHTML = `<video src="${url}" controls autoplay playsinline></video>`;
+    } else {
+      stage.innerHTML = `<img src="${url}" alt="${name}" />`;
+    }
+    modal.classList.add("open");
+  }
+  function closeCapturePlayer() {
+    const modal = $("capPlayerModal");
+    const stage = $("capPlayerStage");
+    if (modal) modal.classList.remove("open");
+    if (stage) {
+      const v = stage.querySelector("video");
+      if (v) { try { v.pause(); } catch {} }
+      stage.innerHTML = "";
+    }
+  }
+  $("btnCapPlayerClose")?.addEventListener("click", closeCapturePlayer);
+  $("btnCapPlayerDone")?.addEventListener("click", closeCapturePlayer);
+  $("btnCapPlayerFolder")?.addEventListener("click", () => {
+    if (activePlayerName) api("/api/captures/share", { method: "POST", body: JSON.stringify({ name: activePlayerName }) });
+  });
+  $("capPlayerModal")?.addEventListener("click", (e) => {
+    if (e.target.id === "capPlayerModal") closeCapturePlayer();
+  });
+
   function showDeleteConfirm(name) {
     return new Promise((resolve) => {
       const modal = $("capDeleteModal");
@@ -859,10 +892,11 @@
       const isImg = it.type === "image";
       return `
       <div class="capture-card">
-        <div class="cap-thumb">
+        <div class="cap-thumb" data-play="${it.url}" data-play-type="${it.type}" data-play-name="${it.name}" title="Click to ${isImg ? "preview" : "play"}">
           ${isImg
             ? `<img src="${it.url}" alt="${it.name}" />`
-            : `<div class="vid-placeholder">MP4 Recording</div>`}
+            : `<video class="cap-vid-thumb" src="${it.url}#t=0.5" preload="metadata" muted playsinline></video>
+               <div class="cap-play-overlay"><span class="cap-play-btn"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><polygon points="6 4 20 12 6 20 6 4"/></svg></span></div>`}
           <span class="cap-badge ${isImg ? "png" : "mp4"}">${isImg ? "PNG" : "MP4"}</span>
         </div>
         <div class="cap-meta">
@@ -889,6 +923,10 @@
       </div>
     `;
     }).join("");
+
+    grid.querySelectorAll("[data-play]").forEach((el) => {
+      el.addEventListener("click", () => openCapturePlayer(el.dataset.playName, el.dataset.playType, el.dataset.play));
+    });
 
     grid.querySelectorAll("[data-cap]").forEach((btn) => {
       btn.addEventListener("click", async () => {

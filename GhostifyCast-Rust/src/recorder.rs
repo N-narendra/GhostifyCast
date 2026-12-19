@@ -213,14 +213,19 @@ fn extract_sps_nal(chunk: &[u8]) -> Option<Vec<u8>> {
 fn open_new_segment(
     out_path: &Path,
     idx: u32,
-    sps: &[u8],
+    sps: Option<&[u8]>,
     pps: Option<&[u8]>,
     idr: Option<&[u8]>,
 ) -> std::io::Result<Segment> {
-    let seg_path = out_path.with_extension(format!("seg{idx}.tmp.h264"));
+    let seg_dir = std::env::temp_dir().join("ghostifycast_rec");
+    let _ = fs::create_dir_all(&seg_dir);
+    let stem = out_path.file_stem().and_then(|s| s.to_str()).unwrap_or("rec");
+    let seg_path = seg_dir.join(format!("{stem}_seg{idx}.tmp.h264"));
     let f = File::create(&seg_path)?;
     let mut writer = BufWriter::with_capacity(256 * 1024, f);
-    writer.write_all(sps)?;
+    if let Some(s) = sps {
+        writer.write_all(s)?;
+    }
     if let Some(p) = pps {
         writer.write_all(p)?;
     }
@@ -287,6 +292,13 @@ impl Recorder {
         detect_hw_encoder(&hint)
     }
 
+    pub fn clear_cache(&self) {
+        let mut c = self.cache.lock().unwrap();
+        c.sps = None;
+        c.pps = None;
+        c.idr = None;
+    }
+
     pub fn cache_h264(&self, chunk: &[u8]) {
         if chunk.is_empty() {
             return;
@@ -350,7 +362,10 @@ impl Recorder {
 
     pub fn start(&self, output_path: PathBuf) -> Result<(), String> {
         let _ = self.stop();
-        let a_tmp = output_path.with_extension("tmp.pcm");
+        let seg_dir = std::env::temp_dir().join("ghostifycast_rec");
+        let _ = fs::create_dir_all(&seg_dir);
+        let stem = output_path.file_stem().and_then(|s| s.to_str()).unwrap_or("rec");
+        let a_tmp = seg_dir.join(format!("{stem}.tmp.pcm"));
         let af = File::create(&a_tmp).map_err(|e| e.to_string())?;
         let mut sess = RecSession {
             segments: Vec::new(),
@@ -364,7 +379,7 @@ impl Recorder {
         };
         let c = self.cache.lock().unwrap();
         if let (Some(sps), Some(pps), Some(idr)) = (&c.sps, &c.pps, &c.idr) {
-            if let Ok(seg) = open_new_segment(&output_path, 0, sps, Some(pps), Some(idr)) {
+            if let Ok(seg) = open_new_segment(&output_path, 0, Some(sps), Some(pps), Some(idr)) {
                 sess.segments.push(seg);
                 sess.seg_counter = 1;
                 sess.started_with_key = true;
@@ -383,14 +398,16 @@ impl Recorder {
             if !is_key {
                 return;
             }
-            let c = self.cache.lock().unwrap();
-            if let (Some(sps), Some(pps), Some(idr)) = (&c.sps, &c.pps, &c.idr) {
-                if let Ok(seg) = open_new_segment(&sess.output_path, sess.seg_counter, sps, Some(pps), Some(idr)) {
-                    sess.segments.push(seg);
-                    sess.seg_counter += 1;
-                    sess.started_with_key = true;
-                    sess.active_sps = Some(sps.clone());
-                }
+            // Start cleanly on the LIVE keyframe chunk (never a stale pre-reconnect frame!)
+            let live_sps = extract_sps_nal(chunk);
+            if let Ok(mut seg) = open_new_segment(&sess.output_path, sess.seg_counter, None, None, None) {
+                let _ = seg.writer.write_all(chunk);
+                seg.frame_count = 1;
+                seg.end_ts = Instant::now();
+                sess.segments.push(seg);
+                sess.seg_counter += 1;
+                sess.started_with_key = true;
+                sess.active_sps = live_sps;
             }
             return;
         }
@@ -405,9 +422,10 @@ impl Recorder {
                         let _ = last.writer.flush();
                     }
                     let idx = sess.seg_counter;
-                    if let Ok(mut seg) = open_new_segment(&sess.output_path, idx, &new_sps, None, None) {
+                    // Do NOT prepend duplicate new_sps — `chunk` already contains SPS + PPS + IDR!
+                    if let Ok(mut seg) = open_new_segment(&sess.output_path, idx, None, None, None) {
                         let _ = seg.writer.write_all(chunk);
-                        seg.frame_count += 1;
+                        seg.frame_count = 1;
                         seg.end_ts = Instant::now();
                         sess.segments.push(seg);
                         sess.seg_counter += 1;
@@ -544,8 +562,11 @@ impl Recorder {
         let target_w = (target_w / 2) * 2;
         let target_h = (target_h / 2) * 2;
         let mut norm_mp4s: Vec<PathBuf> = Vec::new();
+        let seg_dir = std::env::temp_dir().join("ghostifycast_rec");
+        let _ = fs::create_dir_all(&seg_dir);
+        let stem = sess.output_path.file_stem().and_then(|s| s.to_str()).unwrap_or("rec");
         for (idx, (seg_path, frames, dur)) in seg_infos.iter().enumerate() {
-            let norm_path = sess.output_path.with_extension(format!("norm{idx}.tmp.mp4"));
+            let norm_path = seg_dir.join(format!("{stem}_norm{idx}.tmp.mp4"));
             extras.push(norm_path.clone());
             let fps = (*frames as f64 / *dur).clamp(15.0, 60.0);
             let fps_str = format!("{fps:.3}");
@@ -571,6 +592,8 @@ impl Recorder {
                     &vf,
                     "-r",
                     "30",
+                    "-video_track_timescale",
+                    "30000",
                 ]);
                 cmd.args(enc.args());
                 cmd.arg(&norm_path.to_string_lossy().to_string())
@@ -597,7 +620,7 @@ impl Recorder {
             return Err(err);
         }
 
-        let list_path = sess.output_path.with_extension("concat.tmp.txt");
+        let list_path = seg_dir.join(format!("{stem}_concat.tmp.txt"));
         extras.push(list_path.clone());
         let mut list_txt = String::new();
         for p in &norm_mp4s {

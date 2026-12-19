@@ -255,6 +255,7 @@ impl AppState {
                 if was_rec {
                     let _ = self.recorder.stop();
                 }
+                self.recorder.clear_cache();
                 self.log("Device disconnected.", "info");
                 self.broadcast_state("state");
             }
@@ -1079,11 +1080,18 @@ async fn api_captures(State(st): State<Arc<AppState>>) -> Json<Value> {
         files.reverse();
         for e in files {
             let p = e.path();
+            let name = p.file_name().unwrap_or_default().to_string_lossy().to_string();
+            // Never show internal temporary segment files in Captures
+            if name.contains(".tmp.") || name.ends_with(".tmp") {
+                continue;
+            }
             let ext = p.extension().and_then(|s| s.to_str()).unwrap_or("").to_lowercase();
             if matches!(ext.as_str(), "jpg" | "jpeg" | "png" | "mp4" | "mkv") {
-                let name = p.file_name().unwrap().to_string_lossy().to_string();
                 let meta = e.metadata().ok();
                 let size = meta.as_ref().map(|m| m.len()).unwrap_or(0);
+                if size == 0 {
+                    continue;
+                }
                 let modified = meta
                     .as_ref()
                     .and_then(|m| m.modified().ok())
@@ -1475,7 +1483,11 @@ async fn api_ok() -> Json<Value> {
     Json(json!({ "ok": true }))
 }
 
-async fn serve_capture(State(st): State<Arc<AppState>>, AxumPath(name): AxumPath<String>) -> Response {
+async fn serve_capture(
+    State(st): State<Arc<AppState>>,
+    AxumPath(name): AxumPath<String>,
+    headers: HeaderMap,
+) -> Response {
     let safe = Path::new(&name).file_name().unwrap_or_default();
     let fp = st.captures_dir.join(safe);
     match fs::read(&fp) {
@@ -1484,10 +1496,45 @@ async fn serve_capture(State(st): State<Arc<AppState>>, AxumPath(name): AxumPath
                 "image/png"
             } else if name.ends_with(".mp4") {
                 "video/mp4"
+            } else if name.ends_with(".mkv") {
+                "video/x-matroska"
             } else {
                 "image/jpeg"
             };
-            ([(header::CONTENT_TYPE, ct)], bytes).into_response()
+            let total = bytes.len();
+            if let Some(range_hdr) = headers.get(header::RANGE).and_then(|v| v.to_str().ok()) {
+                if let Some(spec) = range_hdr.strip_prefix("bytes=") {
+                    let parts: Vec<&str> = spec.split('-').collect();
+                    let start = parts.first().and_then(|s| s.parse::<usize>().ok()).unwrap_or(0);
+                    let end = parts
+                        .get(1)
+                        .and_then(|s| if s.is_empty() { None } else { s.parse::<usize>().ok() })
+                        .unwrap_or(total.saturating_sub(1))
+                        .min(total.saturating_sub(1));
+                    if start <= end && start < total {
+                        let slice = bytes[start..=end].to_vec();
+                        let cr = format!("bytes {start}-{end}/{total}");
+                        return (
+                            StatusCode::PARTIAL_CONTENT,
+                            [
+                                (header::CONTENT_TYPE, ct.to_string()),
+                                (header::ACCEPT_RANGES, "bytes".to_string()),
+                                (header::CONTENT_RANGE, cr),
+                            ],
+                            slice,
+                        )
+                            .into_response();
+                    }
+                }
+            }
+            (
+                [
+                    (header::CONTENT_TYPE, ct.to_string()),
+                    (header::ACCEPT_RANGES, "bytes".to_string()),
+                ],
+                bytes,
+            )
+                .into_response()
         }
         Err(_) => (StatusCode::NOT_FOUND, "Not found").into_response(),
     }

@@ -468,18 +468,63 @@ th { color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform
   height: 148px;
   overflow: hidden;
   background: var(--surface-subtle);
+  cursor: pointer;
 }
-.capture-card img, .capture-card .vid-placeholder {
+.capture-card img, .capture-card video.cap-vid-thumb, .capture-card .vid-placeholder {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: var(--surface-subtle);
+  background: #0b1224;
   display: grid;
   place-items: center;
   color: var(--text-muted);
   font-weight: 600;
   font-size: 12.5px;
   transition: transform 0.25s ease;
+}
+.cap-play-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 23, 42, 0.24);
+  transition: background 0.16s ease;
+  pointer-events: none;
+}
+.cap-play-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(37, 99, 235, 0.92);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  transition: transform 0.16s ease;
+}
+.cap-thumb:hover .cap-play-overlay {
+  background: rgba(15, 23, 42, 0.12);
+}
+.cap-thumb:hover .cap-play-btn {
+  transform: scale(1.1);
+}
+.cap-player-modal {
+  width: min(860px, 92vw);
+}
+.cap-player-stage {
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  max-height: 70vh;
+}
+.cap-player-stage video,
+.cap-player-stage img {
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  display: block;
 }
 .capture-card:hover .cap-thumb img {
   transform: scale(1.03);
