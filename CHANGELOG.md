@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.3.8] — 2026-12-19
+### Fixed
+- **Self-Update Killing Itself (`Failed to fetch`):** Removed `/T` (kill process tree) from `taskkill.exe` in `GhostifyCast-Setup.iss` — previously, when GhostifyCast launched the updater as a child process, `taskkill /F /T /IM ghostifycast.exe` terminated the installer itself along with the app before the HTTP response completed.
+- **Detached Installer Launch:** `api_app_update_install` now closes background `adb.exe`/`scrcpy.exe`, spawns Setup with `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`, and waits `1200ms` before exiting.
+
 ## [1.3.7] — 2026-12-19
 ### Improved
 - **Bitrate Presets (`20 / 30 / 50 Mbps`):** Replaced the free-form bitrate input in **Settings** with a clean dropdown preset selector (`20 Mbps (Balanced)`, `30 Mbps (High)`, and `50 Mbps (Max)`). Older saved values automatically map to the closest preset.

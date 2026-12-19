@@ -1,6 +1,6 @@
 {
-  "version": "1.3.7",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.3.7.exe",
+  "version": "1.3.8",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.3.8.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Changed Bitrate (Mbps) setting to clean presets: 20 Mbps (Balanced), 30 Mbps (High), and 50 Mbps (Max)."
+  "notes": "Fixed in-app auto-updater killing itself during install (removed taskkill /T in Setup) and improved detached installer launch reliability."
 }

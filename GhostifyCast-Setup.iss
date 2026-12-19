@@ -1,6 +1,6 @@
 ; GhostifyCast Windows Installer Script (Inno Setup 6)
 #define MyAppName "GhostifyCast"
-#define MyAppVersion "1.3.7"
+#define MyAppVersion "1.3.8"
 #define MyAppPublisher "GhostifyCast"
 #define MyAppURL "https://github.com/N-narendra/GhostifyCast"
 #define MyAppExeName "ghostifycast.exe"
@@ -62,10 +62,12 @@ function InitializeSetup(): Boolean;
 var
   ResultCode: Integer;
 begin
-  Exec('taskkill.exe', '/F /T /IM {#MyAppExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Exec('taskkill.exe', '/F /T /IM scrcpy.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Exec('taskkill.exe', '/F /T /IM adb.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Sleep(500);
+  // IMPORTANT: Do NOT pass /T (kill tree)! When launched as an in-app update,
+  // Setup itself is a child of ghostifycast.exe — /T would kill Setup itself!
+  Exec('taskkill.exe', '/F /IM {#MyAppExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('taskkill.exe', '/F /IM scrcpy.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('taskkill.exe', '/F /IM adb.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(600);
   Result := True;
 end;
 

@@ -1313,19 +1313,22 @@ async fn api_app_update_install(State(st): State<Arc<AppState>>, Json(body): Jso
         return Json(json!({ "ok": false, "error": format!("Could not save installer: {e}") }));
     }
     st.log(format!("Update downloaded ({} KB). Starting installer…", bytes.len() / 1024), "info");
-    // Launch GUI installer normally (NOT CREATE_NO_WINDOW) so progress bar shows and auto-relaunch works!
+    // Release any background adb/scrcpy file locks before Setup starts
+    let _ = hidden_cmd("taskkill").args(["/F", "/IM", "adb.exe"]).output();
+    let _ = hidden_cmd("taskkill").args(["/F", "/IM", "scrcpy.exe"]).output();
+    // Launch GUI installer detached in its own process group so exiting GhostifyCast never kills it
     let mut cmd = Command::new(&installer_path);
     cmd.args(["/SP-", "/SILENT", "/NORESTART", "/CLOSEAPPLICATIONS", "/FORCECLOSEAPPLICATIONS"]);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0000_0008); // DETACHED_PROCESS
+        cmd.creation_flags(0x0000_0208); // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
     }
     match cmd.spawn() {
         Ok(_) => {
-            // Gracefully exit after returning JSON so the installer can replace ghostifycast.exe cleanly
+            // Give the browser time to receive the JSON response before exiting so Setup can replace ghostifycast.exe
             tokio::spawn(async {
-                tokio::time::sleep(Duration::from_millis(600)).await;
+                tokio::time::sleep(Duration::from_millis(1200)).await;
                 std::process::exit(0);
             });
             Json(json!({ "ok": true, "message": "Installing update — GhostifyCast will restart shortly." }))
