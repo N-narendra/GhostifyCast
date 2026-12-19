@@ -310,10 +310,12 @@ html, body {
 .mode-card p { margin: 0; color: var(--text-muted); font-size: 12.5px; line-height: 1.5; flex: 1; }
 
 .card-btn {
-  align-self: flex-start; height: 32px; padding: 0 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  align-self: flex-start; height: 34px; padding: 0 14px;
   border-radius: 999px; border: 1px solid var(--border);
   background: var(--surface-subtle); color: var(--text);
   font-size: 12px; font-weight: 600; cursor: pointer;
+  line-height: 1; white-space: nowrap;
   transition: all 0.14s;
 }
 .card-btn:hover { border-color: var(--border-strong); color: var(--accent); }
@@ -344,7 +346,9 @@ html, body {
 .mt-sm { margin-top: 8px; }
 .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .btn-row.end { justify-content: flex-end; }
-.row-between { display: flex; align-items: center; justify-content: space-between; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.row-between > div { min-width: 0; flex: 1; }
+#appUpdateStatus { word-break: break-word; line-height: 1.4; margin: 4px 0 0; }
 
 .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }

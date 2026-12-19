@@ -282,7 +282,7 @@
       pendingUpdateUrl = res.download_url || "";
       $("appUpdateStatus").textContent = `Update v${res.remote_version} available — ${res.notes || "Ready to download."}`;
       if (pendingUpdateUrl) $("btnDownloadAppUpdate").style.display = "inline-flex";
-      toast(`GhostifyCast v${res.remote_version} is available!`);
+      showUpdatePopup(res);
     } else {
       $("appUpdateStatus").textContent = res.message || `Up to date (v${res.current_version})`;
       toast(res.message || "You're up to date!");
