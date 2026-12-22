@@ -18,14 +18,20 @@ their respective licenses:
    https://github.com/libusb/libusb
    Used for native USB No-Debug AOA (Android Open Accessory) transport.
 
-4. Rust Ecosystem (tokio, axum, tower-http, serde, reqwest, rustls,
+4. pbatard/libwdi — Zadig (v2.9) — GNU GPL v3.0
+   https://github.com/pbatard/libwdi
+   Bundled unmodified as tools\zadig-2.9.exe for optional one-time WinUSB
+   driver setup on Windows phones & tablets. Source code is available at
+   the official repository above.
+
+5. Rust Ecosystem (tokio, axum, tower-http, serde, reqwest, rustls,
    chrono, base64, bytes, futures-util, local-ip-address)
    Licensed under MIT / Apache-2.0.
 
-5. Android Platform APIs (MediaProjection, MediaCodec, AudioRecord,
+6. Android Platform APIs (MediaProjection, MediaCodec, AudioRecord,
    UsbAccessory) — Google / AOSP.
 
-6. UI Design Inspiration
+7. UI Design Inspiration
    Clean minimalist desktop casting layout inspired by RayrenSX/iPhoneMirror.
 
 Notice: All third-party names and trademarks belong to their respective

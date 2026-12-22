@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.5.6] — 2026-12-22
+### Added
+- **Bundled Offline Zadig 2.9 (`tools\zadig-2.9.exe`):** Included the official unmodified open-source Zadig 2.9 (`pbatard/libwdi`, GPL-3.0) inside GhostifyCast Setup so `Open Zadig Helper` launches **instantly offline** with zero download wait (keeps online fallback if missing).
+- **Open-Source Attribution:** Added `pbatard/libwdi — Zadig v2.9 (GPL-3.0)` credit and official source repository link to `docs/OPEN_SOURCE_NOTICES.txt`.
+
 ## [1.5.5] — 2026-12-22
 ### Fixed
 - **USB Drivers Setup Card Text Clipping:** Replaced the non-wrapping `.kv-list` rows in the **1-Click WinUSB Driver Setup** card with clean numbered badge rows that wrap naturally at any window width.

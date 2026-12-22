@@ -1699,46 +1699,56 @@ async fn api_drivers(State(st): State<Arc<AppState>>) -> Json<Value> {
 }
 
 async fn api_drivers_zadig(State(st): State<Arc<AppState>>) -> Json<Value> {
-    st.log("Preparing Zadig WinUSB driver helper…", "info");
-    let res = tokio::task::spawn_blocking(|| {
-        let local = std::env::var("LOCALAPPDATA").map_err(|_| "LOCALAPPDATA missing".to_string())?;
-        let dest_dir = PathBuf::from(local).join("GhostifyCast").join("tools");
-        let _ = fs::create_dir_all(&dest_dir);
-        let exe_path = dest_dir.join("zadig-2.9.exe");
-        let need_dl = !exe_path.is_file()
-            || fs::metadata(&exe_path).map(|m| m.len()).unwrap_or(0) < 1_000_000;
-        if need_dl {
-            let url = "https://github.com/pbatard/libwdi/releases/download/v1.5.1/zadig-2.9.exe";
-            let curl_ok = hidden_cmd("curl.exe")
-                .args([
-                    "-L",
-                    "--fail",
-                    "--retry",
-                    "2",
-                    "--connect-timeout",
-                    "15",
-                    "-o",
-                    &exe_path.to_string_lossy(),
-                    url,
-                ])
-                .status()
-                .map(|s| s.success())
-                .unwrap_or(false)
-                && fs::metadata(&exe_path).map(|m| m.len()).unwrap_or(0) > 1_000_000;
-            if !curl_ok {
-                let ps_dl = format!(
-                    "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '{url}' -OutFile '{}' -UseBasicParsing",
-                    exe_path.display()
-                );
-                let out = hidden_cmd("powershell")
-                    .args(["-NoProfile", "-Command", &ps_dl])
-                    .output()
-                    .map_err(|e| format!("Download failed: {e}"))?;
-                if !out.status.success() {
-                    return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+    st.log("Preparing bundled Zadig WinUSB driver helper…", "info");
+    let bundled = st.base_dir.join("tools").join("zadig-2.9.exe");
+    let res = tokio::task::spawn_blocking(move || {
+        // 1. Prefer the bundled offline copy in tools\zadig-2.9.exe (instant, no download)
+        let exe_path = if bundled.is_file()
+            && fs::metadata(&bundled).map(|m| m.len()).unwrap_or(0) > 1_000_000
+        {
+            bundled
+        } else {
+            let local =
+                std::env::var("LOCALAPPDATA").map_err(|_| "LOCALAPPDATA missing".to_string())?;
+            let dest_dir = PathBuf::from(local).join("GhostifyCast").join("tools");
+            let _ = fs::create_dir_all(&dest_dir);
+            let p = dest_dir.join("zadig-2.9.exe");
+            let need_dl = !p.is_file()
+                || fs::metadata(&p).map(|m| m.len()).unwrap_or(0) < 1_000_000;
+            if need_dl {
+                let url = "https://github.com/pbatard/libwdi/releases/download/v1.5.1/zadig-2.9.exe";
+                let curl_ok = hidden_cmd("curl.exe")
+                    .args([
+                        "-L",
+                        "--fail",
+                        "--retry",
+                        "2",
+                        "--connect-timeout",
+                        "15",
+                        "-o",
+                        &p.to_string_lossy(),
+                        url,
+                    ])
+                    .status()
+                    .map(|s| s.success())
+                    .unwrap_or(false)
+                    && fs::metadata(&p).map(|m| m.len()).unwrap_or(0) > 1_000_000;
+                if !curl_ok {
+                    let ps_dl = format!(
+                        "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '{url}' -OutFile '{}' -UseBasicParsing",
+                        p.display()
+                    );
+                    let out = hidden_cmd("powershell")
+                        .args(["-NoProfile", "-Command", &ps_dl])
+                        .output()
+                        .map_err(|e| format!("Download failed: {e}"))?;
+                    if !out.status.success() {
+                        return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+                    }
                 }
             }
-        }
+            p
+        };
         // Launch Zadig via ShellExecute (PowerShell Start-Process -Verb RunAs) so UAC prompt shows cleanly
         let ps_run = format!(
             "Start-Process -FilePath '{}' -Verb RunAs",

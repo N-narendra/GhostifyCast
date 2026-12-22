@@ -1024,7 +1024,7 @@
 
   async function launchZadigHelper(btn) {
     const orig = btn ? btn.textContent : "";
-    if (btn) { btn.disabled = true; btn.textContent = "Downloading…"; }
+    if (btn) { btn.disabled = true; btn.textContent = "Opening Zadig…"; }
     toast("Opening Zadig — follow the 5 quick steps on screen.");
     try {
       const res = await api("/api/drivers/zadig", { method: "POST" });
