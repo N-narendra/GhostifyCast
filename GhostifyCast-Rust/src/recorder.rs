@@ -148,8 +148,56 @@ pub fn detect_hw_encoder(gpu_hint: &str) -> HwEncoder {
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+/// Finds `ffmpeg` or `ffprobe` in bundled app dirs, `%LOCALAPPDATA%`, `C:\ffmpeg\bin`, or `PATH`.
+pub fn find_ffmpeg_tool(name: &str) -> PathBuf {
+    let exe_name = if cfg!(windows) && !name.ends_with(".exe") {
+        format!("{name}.exe")
+    } else {
+        name.to_string()
+    };
+
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(cur) = std::env::current_exe() {
+        if let Some(dir) = cur.parent() {
+            candidates.push(dir.join("tools").join("ffmpeg").join(&exe_name));
+            candidates.push(dir.join("tools").join("ffmpeg").join("bin").join(&exe_name));
+            candidates.push(dir.join(&exe_name));
+        }
+    }
+    if let Ok(local) = std::env::var("LOCALAPPDATA") {
+        let base = PathBuf::from(local).join("GhostifyCast").join("tools").join("ffmpeg");
+        candidates.push(base.join(&exe_name));
+        candidates.push(base.join("bin").join(&exe_name));
+    }
+    #[cfg(windows)]
+    {
+        candidates.push(PathBuf::from(r"C:\ffmpeg\bin").join(&exe_name));
+        candidates.push(PathBuf::from(r"C:\ffmpeg").join(&exe_name));
+    }
+    for c in candidates {
+        if c.is_file() {
+            return c;
+        }
+    }
+    PathBuf::from(name)
+}
+
+pub fn ffmpeg_status() -> (bool, String) {
+    let p = find_ffmpeg_tool("ffmpeg");
+    let mut cmd = Command::new(&p);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    match cmd.arg("-version").stdout(Stdio::piped()).stderr(Stdio::null()).output() {
+        Ok(o) if o.status.success() => (true, p.to_string_lossy().to_string()),
+        _ => (false, String::new()),
+    }
+}
+
 fn hidden_ffmpeg() -> Command {
-    let mut cmd = Command::new("ffmpeg");
+    let mut cmd = Command::new(find_ffmpeg_tool("ffmpeg"));
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -245,7 +293,7 @@ fn open_new_segment(
 }
 
 fn probe_video_size(path: &Path) -> Option<(u32, u32)> {
-    let mut cmd = Command::new("ffprobe");
+    let mut cmd = Command::new(find_ffmpeg_tool("ffprobe"));
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

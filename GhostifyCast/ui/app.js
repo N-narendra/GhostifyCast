@@ -755,8 +755,105 @@
       <div><span>scrcpy / adb</span><strong>${appState.tools.scrcpy_available ? "Ready" : "Not in PATH / tools"}</strong></div>
     `;
     $("aoaStatusText").textContent = appState.aoa.note;
-    $("logBox").textContent = (appState.logs || []).map((l) => `[${l.time}] ${l.message}`).join("\n");
+    if (Array.isArray(appState.logs)) {
+      allLogs = appState.logs.slice();
+      renderLogs();
+    }
+    refreshFfmpegStatus();
   }
+
+  // ---- FFmpeg Status & One-Click Installer ----
+  async function refreshFfmpegStatus() {
+    const res = await api("/api/ffmpeg/status");
+    const badge = $("ffmpegBadge");
+    const txt = $("ffmpegStatusText");
+    const btn = $("btnInstallFfmpeg");
+    if (!badge || !txt) return;
+    if (res.installed) {
+      badge.className = "badge ok";
+      badge.textContent = "Installed";
+      txt.textContent = res.path || "FFmpeg ready";
+      if (btn) btn.style.display = "none";
+    } else {
+      badge.className = "badge warn";
+      badge.textContent = "Missing";
+      txt.textContent = "FFmpeg not found — click Install FFmpeg to enable Recording & Virtual Camera.";
+      if (btn) btn.style.display = "inline-flex";
+    }
+  }
+  $("btnCheckFfmpeg")?.addEventListener("click", refreshFfmpegStatus);
+  $("btnInstallFfmpeg")?.addEventListener("click", async () => {
+    const btn = $("btnInstallFfmpeg");
+    if (btn) { btn.disabled = true; btn.textContent = "Installing…"; }
+    $("ffmpegStatusText").textContent = "Downloading official FFmpeg build (may take ~30–60s)…";
+    toast("Downloading FFmpeg — please wait…");
+    const res = await api("/api/ffmpeg/install", { method: "POST" });
+    if (btn) { btn.disabled = false; btn.textContent = "Install FFmpeg"; }
+    if (res.ok) {
+      toast("FFmpeg installed successfully!");
+    } else {
+      toast(res.error || "FFmpeg install failed", "error");
+    }
+    refreshFfmpegStatus();
+  });
+
+  // ---- Log Reader & Export ZIP to Downloads ----
+  let allLogs = [];
+  let logFilter = "all";
+  function renderLogs() {
+    const box = $("logBox");
+    if (!box) return;
+    const filtered = allLogs.filter((l) => logFilter === "all" || (l.level || "info").toLowerCase() === logFilter);
+    if (!filtered.length) {
+      box.textContent = logFilter === "all" ? "No logs recorded yet." : `No ${logFilter} logs yet.`;
+      return;
+    }
+    box.textContent = filtered.map((l) => `[${l.time}] [${(l.level || "info").toUpperCase()}] ${l.message}`).join("\n");
+    box.scrollTop = box.scrollHeight;
+  }
+  async function refreshLogs() {
+    const res = await api("/api/logs");
+    if (res.ok && Array.isArray(res.logs)) {
+      allLogs = res.logs;
+      const kb = ((res.file_size || 0) / 1024).toFixed(1);
+      if ($("logFileMeta")) $("logFileMeta").textContent = `${res.path} · ${kb} KB`;
+      renderLogs();
+    }
+  }
+  document.querySelectorAll("[data-log-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-log-filter]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      logFilter = btn.dataset.logFilter || "all";
+      renderLogs();
+    });
+  });
+  $("btnRefreshLogs")?.addEventListener("click", refreshLogs);
+  $("btnCopyLogs")?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText($("logBox")?.textContent || "");
+      toast("Logs copied to clipboard");
+    } catch {
+      toast("Could not copy logs", "error");
+    }
+  });
+  $("btnClearLogs")?.addEventListener("click", async () => {
+    await api("/api/logs/clear", { method: "POST" });
+    refreshLogs();
+    toast("Logs cleared");
+  });
+  $("btnExportLogs")?.addEventListener("click", async () => {
+    const btn = $("btnExportLogs");
+    if (btn) { btn.disabled = true; btn.textContent = "Exporting…"; }
+    const res = await api("/api/logs/export", { method: "POST" });
+    if (btn) { btn.disabled = false; btn.textContent = "Export Logs (.zip)"; }
+    if (res.ok) {
+      toast(`Saved ${res.file} to Downloads!`);
+    } else {
+      toast(res.error || "Log export failed", "error");
+    }
+    refreshLogs();
+  });
 
   // ---- Sources / ADB ----
   async function refreshAdb() {
@@ -1320,12 +1417,9 @@
         } else if (msg.type === "toast") {
           toast(msg.message, msg.level);
         } else if (msg.type === "log" && msg.entry) {
-          const box = $("logBox");
-          const lines = (box.textContent ? box.textContent.split("\n") : []);
-          lines.push(`[${msg.entry.time}] ${msg.entry.message}`);
-          if (lines.length > 60) lines.splice(0, lines.length - 60);
-          box.textContent = lines.join("\n");
-          box.scrollTop = box.scrollHeight;
+          allLogs.push(msg.entry);
+          if (allLogs.length > 400) allLogs.splice(0, allLogs.length - 400);
+          renderLogs();
         }
         return;
       }

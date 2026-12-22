@@ -152,6 +152,79 @@ struct AppState {
     hw_caps: Value,
 }
 
+fn log_file_path() -> PathBuf {
+    let base = std::env::var("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| std::env::temp_dir());
+    let dir = base.join("GhostifyCast").join("logs");
+    let _ = fs::create_dir_all(&dir);
+    dir.join("ghostifycast.log")
+}
+
+fn downloads_dir_path() -> PathBuf {
+    if let Ok(profile) = std::env::var("USERPROFILE") {
+        let d = PathBuf::from(profile).join("Downloads");
+        if d.is_dir() {
+            return d;
+        }
+    }
+    std::env::temp_dir()
+}
+
+fn append_log_line(entry: &LogEntry) {
+    let p = log_file_path();
+    // Auto-rotate at 5 MB
+    if let Ok(meta) = fs::metadata(&p) {
+        if meta.len() > 5 * 1024 * 1024 {
+            let bak = p.with_extension("log.old");
+            let _ = fs::rename(&p, bak);
+        }
+    }
+    if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(&p) {
+        use std::io::Write;
+        let _ = writeln!(
+            f,
+            "[{} {}] [{}] {}",
+            Local::now().format("%Y-%m-%d"),
+            entry.time,
+            entry.level.to_uppercase(),
+            entry.message
+        );
+    }
+}
+
+fn scan_pnp_android_devices() -> Vec<Value> {
+    let mut out = Vec::new();
+    #[cfg(windows)]
+    {
+        let script = r#"
+$ErrorActionPreference = 'SilentlyContinue'
+$devs = Get-PnpDevice -PresentOnly | Where-Object {
+  $_.InstanceId -like 'USB\VID_*' -and (
+    $_.FriendlyName -match 'Samsung|Galaxy|OnePlus|OPPO|Realme|Xiaomi|Redmi|POCO|Pixel|Android|ADB|MTP|Phone|Tablet|Qualcomm|Motorola|Lenovo|Huawei|Honor|vivo|Nokia|Nothing' -or
+    $_.InstanceId -match 'VID_(04E8|2A70|22D9|18D1|2717|12D1|22B8|1004|0FCE|0BB4|2D95|17EF|1949|0E8D|05C6|2B0E|2970)'
+  )
+} | Select-Object Status, Class, FriendlyName, InstanceId
+$devs | ConvertTo-Json -Compress
+"#;
+        let raw = hidden_cmd("powershell")
+            .args(["-NoProfile", "-Command", script])
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+            .unwrap_or_default();
+        if !raw.is_empty() {
+            if let Ok(v) = serde_json::from_str::<Value>(&raw) {
+                if let Some(arr) = v.as_array() {
+                    out.extend(arr.iter().cloned());
+                } else if v.is_object() {
+                    out.push(v);
+                }
+            }
+        }
+    }
+    out
+}
+
 impl AppState {
     fn log(&self, msg: impl Into<String>, level: &str) {
         let entry = LogEntry {
@@ -159,10 +232,11 @@ impl AppState {
             level: level.to_string(),
             message: msg.into(),
         };
+        append_log_line(&entry);
         if let Ok(mut logs) = self.logs.lock() {
             logs.push(entry.clone());
-            if logs.len() > 200 {
-                let excess = logs.len() - 200;
+            if logs.len() > 400 {
+                let excess = logs.len() - 400;
                 logs.drain(0..excess);
             }
         }
@@ -1468,16 +1542,262 @@ async fn api_vcam_install(State(st): State<Arc<AppState>>) -> Json<Value> {
     Json(json!({ "ok": true }))
 }
 
-async fn api_drivers() -> Json<Value> {
-    let (aoa_ok, aoa_note) = UsbAoaManager::capabilities_note();
+async fn api_drivers(State(st): State<Arc<AppState>>) -> Json<Value> {
+    let (_aoa_ok, aoa_note) = UsbAoaManager::capabilities_note();
+    let usb_list = tokio::task::spawn_blocking(crate::usb_aoa::list_usb_devices)
+        .await
+        .unwrap_or_default();
+    let pnp_list = tokio::task::spawn_blocking(scan_pnp_android_devices)
+        .await
+        .unwrap_or_default();
+
+    let total_usb = usb_list.len();
+    let aoa_ready = usb_list.iter().filter(|d| d.is_aoa).count();
+    let mut android_devices: Vec<Value> = usb_list
+        .iter()
+        .filter(|d| d.is_android)
+        .map(|d| {
+            json!({
+                "id": d.id,
+                "vendor": d.vendor,
+                "is_aoa": d.is_aoa,
+                "can_open": d.can_open,
+                "status": d.status,
+                "source": "libusb"
+            })
+        })
+        .collect();
+    for p in &pnp_list {
+        let name = p.get("FriendlyName").and_then(|v| v.as_str()).unwrap_or("Android Device");
+        let id = p.get("InstanceId").and_then(|v| v.as_str()).unwrap_or("");
+        let cls = p.get("Class").and_then(|v| v.as_str()).unwrap_or("");
+        let status = p.get("Status").and_then(|v| v.as_str()).unwrap_or("OK");
+        android_devices.push(json!({
+            "id": id,
+            "vendor": name,
+            "class": cls,
+            "is_aoa": false,
+            "can_open": false,
+            "status": format!("Windows PnP: {status} ({cls}) — if USB Cast says not found, bind WinUSB via Zadig"),
+            "source": "pnp"
+        }));
+    }
+
+    let (_, adb_p) = scrcpy_paths(&st.base_dir);
+    let mut adb_ready = 0usize;
+    if let Some(adb) = &adb_p {
+        if let Ok(out) = hidden_cmd(adb).arg("devices").output() {
+            let text = String::from_utf8_lossy(&out.stdout);
+            adb_ready = text
+                .lines()
+                .skip(1)
+                .filter(|l| l.ends_with("\tdevice") || l.contains(" device"))
+                .count();
+        }
+    }
+
+    let (ff_ok, ff_path) = crate::recorder::ffmpeg_status();
+    let android_candidates = android_devices.len();
+    st.log(
+        format!(
+            "Driver scan: {total_usb} USB, {android_candidates} Android/PnP candidates, {aoa_ready} AOA, {adb_ready} ADB, ffmpeg={}",
+            if ff_ok { "OK" } else { "MISSING" }
+        ),
+        "info",
+    );
+
     Json(json!({
-        "summary": { "total_usb": 0, "android_candidates": 0, "aoa_ready": if aoa_ok { 1 } else { 0 }, "adb_ready": 0 },
-        "android_devices": [],
-        "devices": [],
+        "summary": {
+            "total_usb": total_usb,
+            "android_candidates": android_candidates,
+            "aoa_ready": aoa_ready,
+            "adb_ready": adb_ready,
+            "ffmpeg_ok": ff_ok,
+        },
+        "ffmpeg": { "ok": ff_ok, "path": ff_path },
+        "android_devices": android_devices,
+        "devices": usb_list,
+        "pnp_devices": pnp_list,
         "supported_drivers": [
-            { "name": "libusbK / WinUSB", "purpose": aoa_note }
+            { "name": "libusbK / WinUSB (Zadig)", "purpose": aoa_note },
+            { "name": "Samsung Mobile USB Driver", "purpose": "Required for Galaxy phones & tablets (VID 04E8). For No-Debug AOA, bind WinUSB in Zadig." },
+            { "name": "OnePlus / OPPO USB Driver", "purpose": "Required for OnePlus phones (VID 2A70 / 22D9). Close OEM sync tools if access is denied." },
+            { "name": "FFmpeg (Record & Virtual Cam)", "purpose": if ff_ok { format!("Installed: {ff_path}") } else { "Missing — click 'Install FFmpeg' in Settings to enable Recording & Virtual Camera.".to_string() } }
         ]
     }))
+}
+
+async fn api_ffmpeg_status() -> Json<Value> {
+    let (ok, path) = tokio::task::spawn_blocking(crate::recorder::ffmpeg_status)
+        .await
+        .unwrap_or((false, String::new()));
+    Json(json!({ "ok": ok, "installed": ok, "path": path }))
+}
+
+async fn api_ffmpeg_install(State(st): State<Arc<AppState>>) -> Json<Value> {
+    st.log("Installing FFmpeg to %LOCALAPPDATA%\\GhostifyCast\\tools\\ffmpeg…", "info");
+    let res = tokio::task::spawn_blocking(|| {
+        let local = std::env::var("LOCALAPPDATA").map_err(|_| "LOCALAPPDATA missing".to_string())?;
+        let dest = PathBuf::from(local).join("GhostifyCast").join("tools").join("ffmpeg");
+        let _ = fs::create_dir_all(&dest);
+        let zip_path = std::env::temp_dir().join("ghostifycast-ffmpeg.zip");
+        let url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip";
+        let script = format!(
+            "$ErrorActionPreference='Stop'; \
+             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; \
+             Invoke-WebRequest -Uri '{url}' -OutFile '{}' -UseBasicParsing; \
+             $ext = Join-Path $env:TEMP 'gc-ffmpeg-ext'; \
+             Remove-Item $ext -Recurse -Force -ErrorAction SilentlyContinue; \
+             Expand-Archive -Path '{}' -DestinationPath $ext -Force; \
+             $ff = Get-ChildItem $ext -Recurse -Filter 'ffmpeg.exe' | Select-Object -First 1; \
+             $fp = Get-ChildItem $ext -Recurse -Filter 'ffprobe.exe' | Select-Object -First 1; \
+             if (-not $ff) {{ throw 'ffmpeg.exe not found in archive' }}; \
+             Copy-Item $ff.FullName '{}' -Force; \
+             if ($fp) {{ Copy-Item $fp.FullName '{}' -Force }}; \
+             Remove-Item $ext -Recurse -Force -ErrorAction SilentlyContinue; \
+             Remove-Item '{}' -Force -ErrorAction SilentlyContinue",
+            zip_path.display(),
+            zip_path.display(),
+            dest.join("ffmpeg.exe").display(),
+            dest.join("ffprobe.exe").display(),
+            zip_path.display(),
+        );
+        let out = hidden_cmd("powershell")
+            .args(["-NoProfile", "-Command", &script])
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !out.status.success() {
+            return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+        }
+        Ok::<String, String>(dest.join("ffmpeg.exe").to_string_lossy().to_string())
+    })
+    .await
+    .unwrap_or_else(|e| Err(e.to_string()));
+
+    match res {
+        Ok(p) => {
+            st.log(format!("FFmpeg installed successfully: {p}"), "info");
+            Json(json!({ "ok": true, "installed": true, "path": p }))
+        }
+        Err(e) => {
+            st.log(format!("FFmpeg install failed: {e}"), "error");
+            Json(json!({ "ok": false, "installed": false, "error": e }))
+        }
+    }
+}
+
+async fn api_logs_get(State(st): State<Arc<AppState>>) -> Json<Value> {
+    let entries: Vec<LogEntry> = st.logs.lock().unwrap().clone();
+    let p = log_file_path();
+    let size = fs::metadata(&p).map(|m| m.len()).unwrap_or(0);
+    Json(json!({
+        "ok": true,
+        "path": p.to_string_lossy(),
+        "file_size": size,
+        "logs": entries,
+    }))
+}
+
+async fn api_logs_clear(State(st): State<Arc<AppState>>) -> Json<Value> {
+    st.logs.lock().unwrap().clear();
+    let p = log_file_path();
+    let _ = fs::write(&p, "");
+    st.log("Logs cleared by user.", "info");
+    Json(json!({ "ok": true }))
+}
+
+async fn api_logs_export(State(st): State<Arc<AppState>>) -> Json<Value> {
+    let ts = Local::now().format("%Y%m%d-%H%M%S").to_string();
+    let stage = std::env::temp_dir().join(format!("ghostifycast-logs-{ts}"));
+    let _ = fs::remove_dir_all(&stage);
+    if let Err(e) = fs::create_dir_all(&stage) {
+        return Json(json!({ "ok": false, "error": e.to_string() }));
+    }
+
+    // 1. Copy full disk log (plus in-memory snapshot)
+    let log_src = log_file_path();
+    if log_src.is_file() {
+        let _ = fs::copy(&log_src, stage.join("ghostifycast.log"));
+    } else {
+        let mem: Vec<String> = st
+            .logs
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|l| format!("[{}] [{}] {}", l.time, l.level.to_uppercase(), l.message))
+            .collect();
+        let _ = fs::write(stage.join("ghostifycast.log"), mem.join("\n"));
+    }
+
+    // 2. Write system_info.json
+    let (ff_ok, ff_path) = crate::recorder::ffmpeg_status();
+    let cast = st.cast.lock().unwrap().clone();
+    let sys_info = json!({
+        "app_version": APP_VERSION,
+        "exported_at": Local::now().to_rfc3339(),
+        "hardware": st.hw_caps,
+        "ffmpeg": { "ok": ff_ok, "path": ff_path },
+        "virtual_cam_running": st.vcam.is_running(),
+        "virtual_cam_device": vcam_registered_name(),
+        "cast_state": cast,
+    });
+    let _ = fs::write(
+        stage.join("system_info.json"),
+        serde_json::to_string_pretty(&sys_info).unwrap_or_default(),
+    );
+
+    // 3. Write usb_devices.json (libusb + Windows PnP)
+    let usb_list = tokio::task::spawn_blocking(crate::usb_aoa::list_usb_devices)
+        .await
+        .unwrap_or_default();
+    let pnp_list = tokio::task::spawn_blocking(scan_pnp_android_devices)
+        .await
+        .unwrap_or_default();
+    let usb_dump = json!({ "libusb": usb_list, "windows_pnp": pnp_list });
+    let _ = fs::write(
+        stage.join("usb_devices.json"),
+        serde_json::to_string_pretty(&usb_dump).unwrap_or_default(),
+    );
+
+    // 4. Write settings snapshot
+    let settings = st.settings.lock().await.clone();
+    let _ = fs::write(
+        stage.join("settings.json"),
+        serde_json::to_string_pretty(&settings).unwrap_or_default(),
+    );
+
+    // 5. Compress into user's Downloads folder
+    let zip_name = format!("GhostifyCast-Logs-{ts}.zip");
+    let zip_path = downloads_dir_path().join(&zip_name);
+    let _ = fs::remove_file(&zip_path);
+    let ps_cmd = format!(
+        "Compress-Archive -Path '{}' -DestinationPath '{}' -Force",
+        stage.join("*").display(),
+        zip_path.display()
+    );
+    let out = hidden_cmd("powershell")
+        .args(["-NoProfile", "-Command", &ps_cmd])
+        .output();
+    let _ = fs::remove_dir_all(&stage);
+
+    match out {
+        Ok(o) if o.status.success() && zip_path.is_file() => {
+            let p_str = zip_path.to_string_lossy().to_string();
+            st.log(format!("Logs exported to {p_str}"), "info");
+            // Reveal ZIP in Explorer so user can attach/send it immediately
+            let _ = Command::new("explorer").args(["/select,", &p_str]).spawn();
+            Json(json!({ "ok": true, "file": zip_name, "path": p_str }))
+        }
+        Ok(o) => {
+            let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
+            st.log(format!("Log export failed: {err}"), "error");
+            Json(json!({ "ok": false, "error": err }))
+        }
+        Err(e) => {
+            st.log(format!("Log export failed: {e}"), "error");
+            Json(json!({ "ok": false, "error": e.to_string() }))
+        }
+    }
 }
 
 async fn api_adb_devices(State(st): State<Arc<AppState>>) -> Json<Value> {
@@ -1849,6 +2169,11 @@ async fn main() {
         .route("/api/vcam/resync", post(api_vcam_resync))
         .route("/api/vcam/install", post(api_vcam_install))
         .route("/api/drivers", get(api_drivers))
+        .route("/api/ffmpeg/status", get(api_ffmpeg_status))
+        .route("/api/ffmpeg/install", post(api_ffmpeg_install))
+        .route("/api/logs", get(api_logs_get))
+        .route("/api/logs/clear", post(api_logs_clear))
+        .route("/api/logs/export", post(api_logs_export))
         .route("/api/adb/devices", get(api_adb_devices))
         .route("/api/scrcpy/start", post(api_scrcpy_start))
         .route("/api/scrcpy/stop", post(api_ok))
@@ -1870,7 +2195,14 @@ async fn main() {
         }
     };
     println!("GhostifyCast Rust v{APP_VERSION} running at {url}");
-    state.log(format!("GhostifyCast Rust v{APP_VERSION} ready on {url}"), "info");
+    let (ff_ok, ff_path) = crate::recorder::ffmpeg_status();
+    state.log(
+        format!(
+            "GhostifyCast Rust v{APP_VERSION} ready on {url} | ffmpeg={}",
+            if ff_ok { ff_path.as_str() } else { "MISSING (install in Settings)" }
+        ),
+        if ff_ok { "info" } else { "error" },
+    );
 
     if !std::env::args().any(|a| a == "--headless") {
         open_app_window(&url);

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.4.8" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.5.0" />
 </head>
 <body>
   <div class="app-shell">
@@ -576,10 +576,41 @@
             </div>
           </div>
 
-          <details class="panel-card mt advanced-box">
-            <summary>Activity Log</summary>
+          <div class="panel-card mt">
+            <div class="row-between">
+              <div>
+                <h3>FFmpeg Media Engine</h3>
+                <p class="meta-line" id="ffmpegStatusText">Checking FFmpeg…</p>
+              </div>
+              <span class="badge warn" id="ffmpegBadge">Checking…</span>
+            </div>
+            <p class="meta-line mt-sm">Required for MP4 Recording, rotation normalization, and Virtual Camera decoding.</p>
+            <div class="btn-row mt-sm">
+              <button class="primary-pill" id="btnInstallFfmpeg">Install FFmpeg</button>
+              <button class="card-btn" id="btnCheckFfmpeg">Re-check</button>
+            </div>
+          </div>
+
+          <div class="panel-card mt">
+            <div class="row-between">
+              <div>
+                <h3>Log Reader &amp; Diagnostics</h3>
+                <p class="meta-line" id="logFileMeta">Live app logs saved locally for troubleshooting</p>
+              </div>
+              <div class="btn-row" style="gap:6px">
+                <button class="card-btn" id="btnRefreshLogs">Refresh</button>
+                <button class="card-btn" id="btnCopyLogs">Copy</button>
+                <button class="card-btn" id="btnClearLogs">Clear</button>
+                <button class="primary-pill" id="btnExportLogs">Export Logs (.zip)</button>
+              </div>
+            </div>
+            <div class="log-filter-row mt-sm">
+              <button class="log-filter-btn active" data-log-filter="all">All</button>
+              <button class="log-filter-btn" data-log-filter="info">Info</button>
+              <button class="log-filter-btn" data-log-filter="error">Errors</button>
+            </div>
             <div id="logBox" class="console-box tall mt-sm"></div>
-          </details>
+          </div>
         </section>
 
         <!-- 8. TERMS & PRIVACY -->
@@ -987,6 +1018,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.4.8"></script>
+  <script src="/ui/app.js?v=1.5.0"></script>
 </body>
 </html>

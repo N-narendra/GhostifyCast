@@ -676,6 +676,27 @@ th { color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform
   padding-top: 8px;
   border-top: 1px solid var(--border);
 }
+.log-filter-row {
+  display: flex;
+  gap: 6px;
+}
+.log-filter-btn {
+  appearance: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.log-filter-btn.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
 .confirm-head {
   display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
 }

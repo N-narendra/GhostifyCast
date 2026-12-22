@@ -2,6 +2,15 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.5.0] — 2026-12-22
+### Added
+- **Built-In Log Reader & Export (.zip):** Persists logs to `%LOCALAPPDATA%\GhostifyCast\logs\ghostifycast.log` (5 MB auto-rotate). New **Log Reader & Diagnostics** card in **Settings** with `All` / `Info` / `Errors` filters, **Refresh**, **Copy**, **Clear**, and one-click **Export Logs (.zip)** that writes `GhostifyCast-Logs-YYYYMMDD-HHMMSS.zip` directly to your **Downloads** folder (includes `ghostifycast.log`, `system_info.json`, `usb_devices.json`, and `settings.json`).
+- **One-Click FFmpeg Installer & Smart Lookup:** Automatically checks bundled `tools\ffmpeg\`, `%LOCALAPPDATA%\GhostifyCast\tools\ffmpeg\`, `C:\ffmpeg\bin\`, and `PATH`. Added an **FFmpeg Media Engine** card in **Settings** with a one-click **Install FFmpeg** downloader for PCs missing FFmpeg.
+- **Bundled Android APK `v1.3.6`:** Installer now bundles the latest APK with system Dark Mode and tablet/foldable support.
+
+### Fixed
+- **Samsung Tablet & OnePlus USB Detection:** Expanded `ANDROID_VIDS` (`Samsung 04E8`, `OnePlus 2A70 / 22D9`, `Lenovo 17EF`, `Amazon Fire 1949`, `Nokia/HMD`, `TCL`, etc.), added real Windows PnP scanning to `/api/drivers`, and replaced silent `open()` failures with clear, logged WinUSB/libusbK driver hints.
+
 ## [Android 1.3.6] — 2026-12-22
 ### Added
 - **System-Based Dark Mode:** Automatically matches Android's system Light/Dark theme across the home screen, status/navigation bars, live status pill, **Audio Mixer**, **Wi-Fi IP**, **Terms & Privacy**, **Update Ready**, and **Download Progress** dialogs. Updates live when toggling system Dark Mode.

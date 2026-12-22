@@ -129,7 +129,7 @@ impl VCamConfig {
 }
 
 fn hidden_ffmpeg() -> Command {
-    let mut cmd = Command::new("ffmpeg");
+    let mut cmd = Command::new(crate::recorder::find_ffmpeg_tool("ffmpeg"));
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

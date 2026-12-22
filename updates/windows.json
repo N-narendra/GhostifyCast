@@ -1,6 +1,6 @@
 {
-  "version": "1.4.8",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.4.8.exe",
+  "version": "1.5.0",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.5.0.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Added live Audio Mute + Volume Slider (Web Audio GainNode, saved across restarts) in the toolbar and synced into the Virtual Camera tab with OBS/Discord audio routing guide. Bundled clean Android APK v1.3.4."
+  "notes": "Major diagnostics & reliability update: improved Samsung/OnePlus/tablet USB detection (libusb + Windows PnP + clear WinUSB error hints), smart FFmpeg lookup with one-click installer, and built-in Log Reader with one-click .zip export to Downloads! Bundles Android APK v1.3.6 (Dark Mode & Tablet Support)."
 }

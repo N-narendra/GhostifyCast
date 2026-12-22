@@ -22,9 +22,130 @@ const AOA_SEND_STRING: u8 = 52;
 const AOA_START: u8 = 53;
 
 const ANDROID_VIDS: &[u16] = &[
-    0x18D1, 0x22D9, 0x2717, 0x04E8, 0x2A70, 0x12D1, 0x2A45, 0x0BB4, 0x0FCE, 0x22B8, 0x1004,
-    0x0E8D, 0x19D2, 0x2D95, 0x2B0E, 0x2970,
+    0x18D1, // Google / Pixel / AOA
+    0x04E8, // Samsung (Phones & Galaxy Tablets)
+    0x2A70, // OnePlus
+    0x22D9, // OPPO / OnePlus / Realme
+    0x2717, // Xiaomi / Redmi / POCO
+    0x12D1, // Huawei / Honor
+    0x2A45, // Meizu
+    0x0BB4, // HTC
+    0x0FCE, // Sony
+    0x22B8, // Motorola
+    0x1004, // LG
+    0x0E8D, // MediaTek
+    0x19D2, // ZTE
+    0x2D95, // vivo
+    0x2B0E, // Nothing / Smartisan
+    0x2970, // OnePlus (legacy)
+    0x17EF, // Lenovo Tablets
+    0x1949, // Amazon Fire Tablets
+    0x0489, // Nokia / Foxconn
+    0x2E04, // HMD / Nokia
+    0x05C6, // Qualcomm
+    0x1BBB, // TCL / Alcatel
+    0x109B, // Hisense
+    0x1F3A, // Allwinner
+    0x2207, // Rockchip
+    0x1782, // Unisoc / Spreadtrum
+    0x2B4C, // OnePlus / Realme alt
 ];
+
+pub fn vendor_name(vid: u16) -> &'static str {
+    match vid {
+        0x18D1 => "Google / Android AOA",
+        0x04E8 => "Samsung",
+        0x2A70 => "OnePlus",
+        0x22D9 => "OPPO / OnePlus / Realme",
+        0x2717 => "Xiaomi / Redmi / POCO",
+        0x12D1 => "Huawei / Honor",
+        0x22B8 => "Motorola",
+        0x1004 => "LG",
+        0x0FCE => "Sony",
+        0x0BB4 => "HTC",
+        0x2D95 => "vivo",
+        0x17EF => "Lenovo",
+        0x1949 => "Amazon Fire",
+        0x0E8D => "MediaTek",
+        0x05C6 => "Qualcomm",
+        0x19D2 => "ZTE",
+        0x2B0E => "Nothing",
+        0x2970 => "OnePlus",
+        0x0489 | 0x2E04 => "Nokia / HMD",
+        0x1BBB => "TCL / Alcatel",
+        0x109B => "Hisense",
+        0x2A45 => "Meizu",
+        0x1F3A => "Allwinner",
+        0x2207 => "Rockchip",
+        0x1782 => "Unisoc",
+        _ => "USB Device",
+    }
+}
+
+#[derive(Clone, serde::Serialize)]
+pub struct UsbScanEntry {
+    pub vid: String,
+    pub pid: String,
+    pub id: String,
+    pub vendor: String,
+    pub is_aoa: bool,
+    pub is_android: bool,
+    pub can_open: bool,
+    pub status: String,
+}
+
+pub fn list_usb_devices() -> Vec<UsbScanEntry> {
+    let mut out = Vec::new();
+    let Ok(ctx) = Context::new() else {
+        return out;
+    };
+    let Ok(devs) = ctx.devices() else {
+        return out;
+    };
+    for d in devs.iter() {
+        let Ok(desc) = d.device_descriptor() else {
+            continue;
+        };
+        let vid = desc.vendor_id();
+        let pid = desc.product_id();
+        let is_aoa = vid == AOA_VID && AOA_PIDS.contains(&pid);
+        let is_android = is_aoa || ANDROID_VIDS.contains(&vid);
+        let (can_open, status) = if is_android {
+            match d.open() {
+                Ok(_) => (
+                    true,
+                    if is_aoa {
+                        "AOA Ready".to_string()
+                    } else {
+                        "WinUSB OK · Ready to switch to AOA".to_string()
+                    },
+                ),
+                Err(rusb::Error::NotSupported) => (
+                    false,
+                    "Needs WinUSB/libusbK driver (use Zadig)".to_string(),
+                ),
+                Err(rusb::Error::Access) => (
+                    false,
+                    "Access denied — driver locked or needs WinUSB".to_string(),
+                ),
+                Err(e) => (false, format!("Open error: {e}")),
+            }
+        } else {
+            (false, "Other USB".to_string())
+        };
+        out.push(UsbScanEntry {
+            vid: format!("{vid:04X}"),
+            pid: format!("{pid:04X}"),
+            id: format!("{vid:04X}:{pid:04X}"),
+            vendor: vendor_name(vid).to_string(),
+            is_aoa,
+            is_android,
+            can_open,
+            status,
+        });
+    }
+    out
+}
 
 #[derive(Clone)]
 pub enum AoaEvent {
@@ -132,9 +253,11 @@ impl UsbAoaManager {
             };
 
             let mut dev = find_aoa_device(&ctx);
+            let mut last_driver_hint: Option<String> = None;
             if dev.is_none() {
                 let mut switched = false;
                 if let Ok(list) = ctx.devices() {
+                    let mut android_seen = 0u32;
                     for cand in list.iter() {
                         if !running.load(Ordering::Relaxed) {
                             return;
@@ -142,16 +265,50 @@ impl UsbAoaManager {
                         if let Ok(desc) = cand.device_descriptor() {
                             let (vid, pid) = (desc.vendor_id(), desc.product_id());
                             if ANDROID_VIDS.contains(&vid) && !(vid == AOA_VID && AOA_PIDS.contains(&pid)) {
-                                if let Ok(h) = cand.open() {
-                                    cb(AoaEvent::Status(format!("Switching USB {vid:04X}:{pid:04X} to AOA…")));
-                                    if send_aoa_handshake(&h, generic_profile).is_ok() {
-                                        cb(AoaEvent::Log(format!("AOA handshake sent to {vid:04X}:{pid:04X}")));
-                                        switched = true;
-                                        break;
+                                android_seen += 1;
+                                let vname = vendor_name(vid);
+                                cb(AoaEvent::Log(format!("USB scan candidate: {vname} ({vid:04X}:{pid:04X})")));
+                                match cand.open() {
+                                    Ok(h) => {
+                                        cb(AoaEvent::Status(format!("Switching {vname} ({vid:04X}:{pid:04X}) to AOA…")));
+                                        match send_aoa_handshake(&h, generic_profile) {
+                                            Ok(()) => {
+                                                cb(AoaEvent::Log(format!("AOA handshake sent to {vname} ({vid:04X}:{pid:04X})")));
+                                                switched = true;
+                                                break;
+                                            }
+                                            Err(e) => {
+                                                let msg = format!("AOA handshake failed on {vname} ({vid:04X}:{pid:04X}): {e}");
+                                                cb(AoaEvent::Log(msg.clone()));
+                                                last_driver_hint = Some(msg);
+                                            }
+                                        }
+                                    }
+                                    Err(rusb::Error::NotSupported) => {
+                                        let msg = format!(
+                                            "{vname} ({vid:04X}:{pid:04X}) detected — install WinUSB/libusbK driver (Zadig) or switch USB mode to File Transfer (MTP)."
+                                        );
+                                        cb(AoaEvent::Log(msg.clone()));
+                                        last_driver_hint = Some(msg);
+                                    }
+                                    Err(rusb::Error::Access) => {
+                                        let msg = format!(
+                                            "{vname} ({vid:04X}:{pid:04X}) access denied — close Samsung Smart Switch/Kies or bind WinUSB driver."
+                                        );
+                                        cb(AoaEvent::Log(msg.clone()));
+                                        last_driver_hint = Some(msg);
+                                    }
+                                    Err(e) => {
+                                        let msg = format!("Cannot open {vname} ({vid:04X}:{pid:04X}): {e}");
+                                        cb(AoaEvent::Log(msg.clone()));
+                                        last_driver_hint = Some(msg);
                                     }
                                 }
                             }
                         }
+                    }
+                    if android_seen == 0 {
+                        cb(AoaEvent::Log("USB scan: 0 known Android VIDs exposed to libusb (check cable, MTP mode, or WinUSB driver).".to_string()));
                     }
                 }
                 if switched {
@@ -163,13 +320,18 @@ impl UsbAoaManager {
                             break;
                         }
                     }
+                    if dev.is_none() {
+                        cb(AoaEvent::Log("AOA handshake was sent, but device did not re-enumerate as 18D1:2D00 within 10s (try binding WinUSB to the AOA interface too).".to_string()));
+                    }
                 }
             }
 
             let Some(aoa_dev) = dev else {
-                cb(AoaEvent::Status(
-                    "No Android AOA device found. Connect phone via USB & retry.".to_string(),
-                ));
+                let msg = last_driver_hint.unwrap_or_else(|| {
+                    "No Android AOA device found. Connect phone via USB, set File Transfer (MTP), or check USB Drivers tab.".to_string()
+                });
+                cb(AoaEvent::Error(msg.clone()));
+                cb(AoaEvent::Status(msg));
                 running.store(false, Ordering::SeqCst);
                 return;
             };
