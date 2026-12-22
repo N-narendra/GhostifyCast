@@ -1698,6 +1698,109 @@ async fn api_drivers(State(st): State<Arc<AppState>>) -> Json<Value> {
     }))
 }
 
+#[derive(serde::Deserialize, Default)]
+struct AutoDriverReq {
+    vid: Option<String>,
+    pid: Option<String>,
+    name: Option<String>,
+    mi: Option<String>,
+}
+
+async fn api_drivers_auto_install(
+    State(st): State<Arc<AppState>>,
+    Json(req): Json<AutoDriverReq>,
+) -> Json<Value> {
+    let vid = req
+        .vid
+        .unwrap_or_default()
+        .trim()
+        .trim_start_matches("0x")
+        .trim_start_matches("0X")
+        .to_uppercase();
+    let pid = req
+        .pid
+        .unwrap_or_default()
+        .trim()
+        .trim_start_matches("0x")
+        .trim_start_matches("0X")
+        .to_uppercase();
+    if vid.len() != 4 || pid.len() != 4 || !vid.chars().all(|c| c.is_ascii_hexdigit()) || !pid.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Json(json!({ "ok": false, "error": "Invalid USB VID/PID. Please pick your device from USB Drivers." }));
+    }
+    let clean_name: String = req
+        .name
+        .unwrap_or_else(|| "Android Device".to_string())
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '-' | '_' | '.' | '(' | ')'))
+        .collect();
+    let dev_name = if clean_name.trim().is_empty() {
+        "Android Device".to_string()
+    } else {
+        clean_name.trim().to_string()
+    };
+    let mi_clean = req
+        .mi
+        .unwrap_or_default()
+        .trim()
+        .chars()
+        .filter(|c| c.is_ascii_hexdigit())
+        .collect::<String>();
+
+    let wdi = st.base_dir.join("tools").join("wdi-simple.exe");
+    if !wdi.is_file() {
+        return Json(json!({ "ok": false, "fallback": "zadig", "error": "Built-in installer (wdi-simple.exe) not found. Use Open Zadig instead." }));
+    }
+
+    st.log(format!("Running native libwdi WinUSB installer for {dev_name} ({vid}:{pid})…"), "info");
+    let vid_out = vid.clone();
+    let pid_out = pid.clone();
+    let res = tokio::task::spawn_blocking(move || {
+        let tmp_dir = std::env::temp_dir().join(format!("ghostify_winusb_{vid}_{pid}"));
+        let _ = fs::create_dir_all(&tmp_dir);
+        let mut args = format!(
+            "-n \"{}\" -v 0x{vid} -p 0x{pid} -t 0 -d \"{}\" -b -o 30000",
+            dev_name,
+            tmp_dir.display()
+        );
+        if !mi_clean.is_empty() {
+            args.push_str(&format!(" -i 0x{mi_clean}"));
+        }
+        let ps_cmd = format!(
+            "$p = Start-Process -FilePath '{}' -ArgumentList '{}' -Verb RunAs -Wait -PassThru -WindowStyle Hidden; if ($null -eq $p) {{ exit 99 }} else {{ exit $p.ExitCode }}",
+            wdi.display(),
+            args.replace('\'', "''")
+        );
+        let out = hidden_cmd("powershell")
+            .args(["-NoProfile", "-Command", &ps_cmd])
+            .output()
+            .map_err(|e| format!("Could not launch native driver installer: {e}"))?;
+        let code = out.status.code().unwrap_or(-1);
+        if code == 0 {
+            Ok(0)
+        } else {
+            let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            Err(if err.is_empty() {
+                format!("Driver install cancelled or failed (code {code}).")
+            } else {
+                err
+            })
+        }
+    })
+    .await
+    .unwrap_or_else(|e| Err(e.to_string()));
+
+    match res {
+        Ok(_) => {
+            st.log(format!("Native WinUSB driver installed for {vid_out}:{pid_out}!"), "info");
+            Json(json!({ "ok": true, "vid": vid_out, "pid": pid_out }))
+        }
+        Err(e) => {
+            st.log(format!("Native WinUSB install failed ({vid_out}:{pid_out}): {e}"), "error");
+            Json(json!({ "ok": false, "error": e }))
+        }
+    }
+}
+
 async fn api_drivers_zadig(State(st): State<Arc<AppState>>) -> Json<Value> {
     st.log("Preparing bundled Zadig WinUSB driver helper…", "info");
     let bundled = st.base_dir.join("tools").join("zadig-2.9.exe");
@@ -2387,6 +2490,7 @@ async fn main() {
         .route("/api/vcam/resync", post(api_vcam_resync))
         .route("/api/vcam/install", post(api_vcam_install))
         .route("/api/drivers", get(api_drivers))
+        .route("/api/drivers/auto-install", post(api_drivers_auto_install))
         .route("/api/drivers/zadig", post(api_drivers_zadig))
         .route("/api/ffmpeg/status", get(api_ffmpeg_status))
         .route("/api/ffmpeg/install", post(api_ffmpeg_install))

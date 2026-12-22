@@ -963,7 +963,7 @@
               : (d.driver_mode === "WINUSB" || d.driver_mode === "LIBUSBK") ? "info" : "warn";
             const needsFix = (d.driver_mode === "NEEDS_WINUSB" || d.driver_mode === "OEM_DRIVER");
             const actionHtml = needsFix
-              ? `<button class="card-btn" data-fix-device="${String(d.name || d.vendor || "Android Device").replace(/"/g, "&quot;")}" style="padding:4px 9px;font-size:11.5px">Fix Driver</button>`
+              ? `<button class="card-btn" data-fix-device="${String(d.name || d.vendor || "Android Device").replace(/"/g, "&quot;")}" data-fix-vid="${String(d.vid || "")}" data-fix-pid="${String(d.pid || "")}" data-fix-mi="${String(d.mi || "")}" style="padding:4px 9px;font-size:11.5px">Fix Driver</button>`
               : (d.recommendation || d.status || "—");
             return `<tr>
               <td><strong>${d.name || d.vendor || "USB Device"}</strong><br><small style="color:var(--text-muted)">${d.vendor || "Android"}</small></td>
@@ -977,7 +977,7 @@
       </table>
     ` : `<p class="meta-line">${data.error || "No USB devices found."}</p>`;
     $("driverDevicesTable").querySelectorAll("[data-fix-device]").forEach((b) => {
-      b.addEventListener("click", () => openUsbFixModal(b.dataset.fixDevice || "Your Android Phone / Tablet"));
+      b.addEventListener("click", () => openUsbFixModal(b.dataset.fixDevice || "Your Android Phone / Tablet", b.dataset.fixVid || "", b.dataset.fixPid || "", b.dataset.fixMi || ""));
     });
 
     $("supportedDriversList").innerHTML = (data.supported_drivers || []).map((dr) => `
@@ -989,14 +989,37 @@
   }
   $("btnScanDrivers").addEventListener("click", scanDrivers);
 
-  // ---- Guided Non-Tech USB Setup Modal ----
+  // ---- Native 1-Click USB Setup Modal ----
   let lastUsbFixPopupTs = 0;
   let lastUsbFixDevice = "Your Android Phone / Tablet";
-  function openUsbFixModal(deviceName) {
+  let lastUsbFixVid = "";
+  let lastUsbFixPid = "";
+  let lastUsbFixMi = "";
+  function openUsbFixModal(deviceName, vid, pid, mi) {
     const clean = (deviceName || "").trim() || "Your Android Phone / Tablet";
     lastUsbFixDevice = clean;
+    if (vid !== undefined) lastUsbFixVid = String(vid || "").replace(/[^0-9A-Fa-f]/g, "").toUpperCase();
+    if (pid !== undefined) lastUsbFixPid = String(pid || "").replace(/[^0-9A-Fa-f]/g, "").toUpperCase();
+    if (mi !== undefined) lastUsbFixMi = String(mi || "").replace(/[^0-9A-Fa-f]/g, "").toUpperCase();
+    if (!lastUsbFixVid || !lastUsbFixPid) {
+      const m = clean.match(/\(([0-9A-Fa-f]{4}):([0-9A-Fa-f]{4})\)/);
+      if (m) { lastUsbFixVid = m[1].toUpperCase(); lastUsbFixPid = m[2].toUpperCase(); }
+    }
     if ($("usbFixDeviceName")) $("usbFixDeviceName").textContent = clean;
     if ($("usbFixStepDevice")) $("usbFixStepDevice").textContent = clean;
+    if ($("usbFixDeviceIds")) {
+      $("usbFixDeviceIds").textContent = (lastUsbFixVid && lastUsbFixPid)
+        ? `Ready for 1-click WinUSB install (${lastUsbFixVid}:${lastUsbFixPid}${lastUsbFixMi ? ` MI_${lastUsbFixMi}` : ""})`
+        : "Pick your phone in USB Drivers for 1-click install, or click Open Zadig below.";
+    }
+    if ($("usbFixStatus")) {
+      $("usbFixStatus").innerHTML = `Click <strong>Fix Driver (1 Click)</strong> below and tap <strong>Yes</strong> on the Windows popup. GhostifyCast uses built-in <strong>libwdi</strong> to install Microsoft's official <strong>WinUSB</strong> driver automatically.`;
+    }
+    const autoBtn = $("btnUsbFixAuto");
+    if (autoBtn) {
+      autoBtn.disabled = false;
+      autoBtn.textContent = (lastUsbFixVid && lastUsbFixPid) ? "Fix Driver (1 Click)" : "Open Zadig";
+    }
     $("usbFixModal")?.classList.add("open");
   }
   function closeUsbFixModal() {
@@ -1006,19 +1029,52 @@
   $("usbFixModal")?.addEventListener("click", (e) => {
     if (e.target === $("usbFixModal")) closeUsbFixModal();
   });
-  $("btnUsbFixCopy")?.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(lastUsbFixDevice);
-      toast(`Copied "${lastUsbFixDevice}"`);
-    } catch {
-      toast("Select the device name to copy", "error");
-    }
-  });
   $("btnUsbFixWifi")?.addEventListener("click", () => {
     closeUsbFixModal();
     setModePill("wifi");
     switchView("cast");
     toast("Switched to Wi-Fi Cast — no USB driver needed!");
+  });
+  $("btnUsbFixAuto")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    if (!lastUsbFixVid || !lastUsbFixPid) {
+      return launchZadigHelper(btn);
+    }
+    btn.disabled = true;
+    btn.textContent = "Installing…";
+    if ($("usbFixStatus")) {
+      $("usbFixStatus").textContent = "Tap Yes on the Windows Admin popup and wait ~3 seconds…";
+    }
+    try {
+      const res = await api("/api/drivers/auto-install", {
+        method: "POST",
+        body: JSON.stringify({
+          vid: lastUsbFixVid,
+          pid: lastUsbFixPid,
+          name: lastUsbFixDevice,
+          mi: lastUsbFixMi || undefined,
+        }),
+      });
+      if (res.ok) {
+        if ($("usbFixStatus")) {
+          $("usbFixStatus").innerHTML = `<strong style="color:#4ade80">Done! WinUSB installed for ${lastUsbFixDevice}.</strong> Unplug &amp; replug your USB cable, then click <strong>Start Mirroring</strong>.`;
+        }
+        toast("WinUSB driver installed! Replug cable & cast.");
+        btn.textContent = "Installed ✓";
+        setTimeout(() => scanDrivers(), 1200);
+      } else {
+        if ($("usbFixStatus")) {
+          $("usbFixStatus").textContent = res.error || "Could not auto-install driver. Try Open Zadig below.";
+        }
+        toast(res.error || "Driver install failed", "error");
+        btn.disabled = false;
+        btn.textContent = "Try Again";
+      }
+    } catch {
+      toast("Driver installer error", "error");
+      btn.disabled = false;
+      btn.textContent = "Fix Driver (1 Click)";
+    }
   });
   $("btnUsbFixLaunch")?.addEventListener("click", (e) => launchZadigHelper(e.currentTarget));
 

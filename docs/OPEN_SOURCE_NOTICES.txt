@@ -18,11 +18,11 @@ their respective licenses:
    https://github.com/libusb/libusb
    Used for native USB No-Debug AOA (Android Open Accessory) transport.
 
-4. pbatard/libwdi — Zadig (v2.9) — GNU GPL v3.0
+4. pbatard/libwdi — Native WinUSB Installer (wdi-simple.exe) & Zadig v2.9 — GPL v3.0 / LGPL v3.0
    https://github.com/pbatard/libwdi
-   Bundled unmodified as tools\zadig-2.9.exe for optional one-time WinUSB
-   driver setup on Windows phones & tablets. Source code is available at
-   the official repository above.
+   Compiled unmodified as tools\wdi-simple.exe for built-in 1-click WinUSB
+   driver installation, and bundled as tools\zadig-2.9.exe as an optional
+   fallback UI. Full source code is available at the repository above.
 
 5. Rust Ecosystem (tokio, axum, tower-http, serde, reqwest, rustls,
    chrono, base64, bytes, futures-util, local-ip-address)

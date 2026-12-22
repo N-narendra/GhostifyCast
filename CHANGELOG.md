@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.0] — 2026-12-22
+### Added
+- **Native 1-Click WinUSB Driver Installer (`tools\wdi-simple.exe`):** Compiled directly from official open-source `pbatard/libwdi` v1.5.1 (611 KB, x64 MSVC). New `POST /api/drivers/auto-install` route installs **WinUSB** for the exact detected `VID:PID` (`04E8:6860`, `18D1:4EE1`, etc.) with one click — zero Zadig menus or dropdowns!
+- **Simplified `One-Time USB Setup` Modal:** Replaced the 5-step manual Zadig checklist with a single **`Fix Driver (1 Click)`** button, live progress/status feedback, **`Use Wi-Fi Instead`**, and automatic driver re-scan after completion (Zadig 2.9 remains tucked under *Advanced*).
+
 ## [1.5.6] — 2026-12-22
 ### Added
 - **Bundled Offline Zadig 2.9 (`tools\zadig-2.9.exe`):** Included the official unmodified open-source Zadig 2.9 (`pbatard/libwdi`, GPL-3.0) inside GhostifyCast Setup so `Open Zadig Helper` launches **instantly offline** with zero download wait (keeps online fallback if missing).

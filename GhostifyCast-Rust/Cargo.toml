@@ -1,6 +1,6 @@
 [package]
 name = "ghostifycast"
-version = "1.5.6"
+version = "1.6.0"
 edition = "2021"
 description = "GhostifyCast — Ultra-low-latency native Rust Android casting studio for Windows"
 

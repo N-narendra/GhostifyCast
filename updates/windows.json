@@ -1,6 +1,6 @@
 {
-  "version": "1.5.6",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.5.6.exe",
+  "version": "1.6.0",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.0.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Bundled open-source Zadig 2.9 (libwdi, GPL-3.0) directly inside GhostifyCast for instant offline WinUSB driver setup — no download wait! Added official GPL-3.0 credit & source link to Open-Source Notices."
+  "notes": "MAJOR: Native 1-Click WinUSB Driver Installer built right into GhostifyCast! Compiled official libwdi (wdi-simple.exe, 611 KB) — users just click 'Fix Driver (1 Click)', tap Yes on the Windows popup, and GhostifyCast installs WinUSB for their exact detected phone/tablet (Samsung Tab S9+, Pixel 9, OnePlus, etc.) in ~3 seconds. No Zadig dropdowns or menus needed! Zadig 2.9 remains available under Advanced."
 }
