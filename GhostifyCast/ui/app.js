@@ -982,6 +982,25 @@
   }
   $("btnScanDrivers").addEventListener("click", scanDrivers);
 
+  async function launchZadigHelper(btn) {
+    const orig = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = "Downloading…"; }
+    toast("Preparing Zadig USB Driver Helper…");
+    try {
+      const res = await api("/api/drivers/zadig", { method: "POST" });
+      if (res.ok) {
+        toast("Zadig launched! Select your phone → WinUSB → Replace Driver.");
+      } else {
+        toast(res.error || "Could not launch Zadig", "error");
+      }
+    } catch {
+      toast("Failed to start Zadig helper", "error");
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = orig || "Setup USB Driver (Zadig)"; }
+    }
+  }
+  $("btnLaunchZadig")?.addEventListener("click", (e) => launchZadigHelper(e.currentTarget));
+
   // ---- Captures ----
   let activePlayerName = "";
   function openCapturePlayer(name, type, url) {
@@ -1610,7 +1629,7 @@
           ? `${c.android_usb_count} Android USB device(s) detected (${c.aoa_ready_count} AOA ready).`
           : "No Android phone plugged in yet (connect anytime).",
         c.android_usb_count > 0 || true,
-        `<button class="card-btn" id="btnWizardDrivers">Check Drivers</button>`
+        `<button class="card-btn" id="btnWizardZadig" style="margin-right:6px;">Setup Driver (Zadig)</button><button class="card-btn" id="btnWizardDrivers">Check Drivers</button>`
       ),
       itemHtml(
         "scrcpy v5.1 (Optional ADB Mode)",
@@ -1650,6 +1669,10 @@
           toast(r.error || "Installer cancelled", "error");
         }
       });
+    }
+    const wzZadigBtn = $("btnWizardZadig");
+    if (wzZadigBtn) {
+      wzZadigBtn.addEventListener("click", () => launchZadigHelper(wzZadigBtn));
     }
     const drvBtn = $("btnWizardDrivers");
     if (drvBtn) {

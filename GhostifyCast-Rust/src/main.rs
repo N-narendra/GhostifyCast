@@ -1627,6 +1627,73 @@ async fn api_drivers(State(st): State<Arc<AppState>>) -> Json<Value> {
     }))
 }
 
+async fn api_drivers_zadig(State(st): State<Arc<AppState>>) -> Json<Value> {
+    st.log("Preparing Zadig WinUSB driver helper…", "info");
+    let res = tokio::task::spawn_blocking(|| {
+        let local = std::env::var("LOCALAPPDATA").map_err(|_| "LOCALAPPDATA missing".to_string())?;
+        let dest_dir = PathBuf::from(local).join("GhostifyCast").join("tools");
+        let _ = fs::create_dir_all(&dest_dir);
+        let exe_path = dest_dir.join("zadig-2.9.exe");
+        let need_dl = !exe_path.is_file()
+            || fs::metadata(&exe_path).map(|m| m.len()).unwrap_or(0) < 1_000_000;
+        if need_dl {
+            let url = "https://github.com/pbatard/libwdi/releases/download/v1.5.1/zadig-2.9.exe";
+            let curl_ok = hidden_cmd("curl.exe")
+                .args([
+                    "-L",
+                    "--fail",
+                    "--retry",
+                    "2",
+                    "--connect-timeout",
+                    "15",
+                    "-o",
+                    &exe_path.to_string_lossy(),
+                    url,
+                ])
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+                && fs::metadata(&exe_path).map(|m| m.len()).unwrap_or(0) > 1_000_000;
+            if !curl_ok {
+                let ps_dl = format!(
+                    "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '{url}' -OutFile '{}' -UseBasicParsing",
+                    exe_path.display()
+                );
+                let out = hidden_cmd("powershell")
+                    .args(["-NoProfile", "-Command", &ps_dl])
+                    .output()
+                    .map_err(|e| format!("Download failed: {e}"))?;
+                if !out.status.success() {
+                    return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+                }
+            }
+        }
+        // Launch Zadig via ShellExecute (PowerShell Start-Process -Verb RunAs) so UAC prompt shows cleanly
+        let ps_run = format!(
+            "Start-Process -FilePath '{}' -Verb RunAs",
+            exe_path.display()
+        );
+        hidden_cmd("powershell")
+            .args(["-NoProfile", "-Command", &ps_run])
+            .spawn()
+            .map_err(|e| format!("Could not launch Zadig: {e}"))?;
+        Ok::<String, String>(exe_path.to_string_lossy().to_string())
+    })
+    .await
+    .unwrap_or_else(|e| Err(e.to_string()));
+
+    match res {
+        Ok(p) => {
+            st.log(format!("Launched Zadig WinUSB helper: {p}"), "info");
+            Json(json!({ "ok": true, "path": p }))
+        }
+        Err(e) => {
+            st.log(format!("Zadig launch failed: {e}"), "error");
+            Json(json!({ "ok": false, "error": e }))
+        }
+    }
+}
+
 async fn api_ffmpeg_status() -> Json<Value> {
     let (ok, path) = tokio::task::spawn_blocking(crate::recorder::ffmpeg_status)
         .await
@@ -2239,6 +2306,7 @@ async fn main() {
         .route("/api/vcam/resync", post(api_vcam_resync))
         .route("/api/vcam/install", post(api_vcam_install))
         .route("/api/drivers", get(api_drivers))
+        .route("/api/drivers/zadig", post(api_drivers_zadig))
         .route("/api/ffmpeg/status", get(api_ffmpeg_status))
         .route("/api/ffmpeg/install", post(api_ffmpeg_install))
         .route("/api/logs", get(api_logs_get))

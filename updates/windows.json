@@ -1,6 +1,6 @@
 {
-  "version": "1.5.1",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.5.1.exe",
+  "version": "1.5.2",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.5.2.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Upgraded FFmpeg auto-setup for new users: fast curl.exe + tar.exe downloader with verification, one-click 'Download & Setup' button right inside the First-Run Setup Wizard, and automatic prompt modal if Record is clicked without FFmpeg."
+  "notes": "Added 1-click 'Setup USB Driver (Zadig)' helper in the USB Drivers tab and First-Run Setup Wizard. Automatically downloads official Zadig 2.9 and launches it elevated to install WinUSB for any Android phone or tablet (Samsung, OnePlus, Xiaomi, Oppo, Realme, Vivo, Motorola, Pixel, Lenovo, etc.)."
 }

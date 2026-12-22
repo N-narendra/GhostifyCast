@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.5.2] — 2026-12-22
+### Added
+- **1-Click USB Driver Setup (Zadig):** Added a **Setup USB Driver (Zadig)** button in both the **USB Drivers** tab and **First-Run Setup Wizard** (Step 2). Calls `POST /api/drivers/zadig` to download official **Zadig 2.9** to `%LOCALAPPDATA%\GhostifyCast\tools\zadig-2.9.exe` (via `curl.exe` with PowerShell fallback) and launches it elevated for one-click **WinUSB** binding on any Android phone or tablet (Samsung, OnePlus, Xiaomi, Oppo, Realme, Vivo, Motorola, Pixel, Lenovo, etc.).
+- **3-Step WinUSB Guide Card:** Added concise visual instructions in the **USB Drivers** tab explaining how to select your device and click **Replace Driver**.
+
 ## [1.5.1] — 2026-12-22
 ### Improved
 - **First-Run FFmpeg Auto-Setup:** Added a **Download & Setup** button right inside Step 2 of the **Setup Wizard** and an automatic **FFmpeg Media Engine Required** modal when clicking **Record** without FFmpeg installed.

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.5.1" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.5.2" />
 </head>
 <body>
   <div class="app-shell">
@@ -429,7 +429,23 @@
               <h2>USB Drivers</h2>
               <p>Check whether Windows sees your phone properly for USB casting.</p>
             </div>
-            <button class="primary-pill" id="btnScanDrivers">Scan Drivers</button>
+            <div class="btn-row" style="gap:8px">
+              <button class="card-btn" id="btnScanDrivers">Scan Drivers</button>
+              <button class="primary-pill" id="btnLaunchZadig">Setup USB Driver (Zadig)</button>
+            </div>
+          </div>
+
+          <div class="panel-card mt">
+            <div class="row-between">
+              <h3>1-Click WinUSB Driver Setup (Samsung, OnePlus &amp; Tablets)</h3>
+              <span class="badge ok">One-time</span>
+            </div>
+            <p class="meta-line mt-sm">If Windows shows your phone or tablet below with <strong>Needs WinUSB</strong>, use Zadig to bind WinUSB for No-Debug USB casting:</p>
+            <div class="kv-list mt-sm">
+              <div><span>Step 1</span><strong>Plug in phone/tablet via data cable &amp; set USB mode to File Transfer (MTP)</strong></div>
+              <div><span>Step 2</span><strong>Click <em>Setup USB Driver (Zadig)</em> → accept Admin prompt → Options → List All Devices</strong></div>
+              <div><span>Step 3</span><strong>Select your Android device (not a mouse/keyboard) → pick <em>WinUSB</em> → click <em>Replace Driver</em></strong></div>
+            </div>
           </div>
 
           <div class="stat-grid" id="driverStats"></div>
@@ -1033,6 +1049,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.5.1"></script>
+  <script src="/ui/app.js?v=1.5.2"></script>
 </body>
 </html>
