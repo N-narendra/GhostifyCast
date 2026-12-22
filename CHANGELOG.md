@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.5.5] — 2026-12-22
+### Fixed
+- **USB Drivers Setup Card Text Clipping:** Replaced the non-wrapping `.kv-list` rows in the **1-Click WinUSB Driver Setup** card with clean numbered badge rows that wrap naturally at any window width.
+
 ## [1.5.4] — 2026-12-22
 ### Added
 - **Non-Tech Guided USB Setup Modal (`#usbFixModal`):** Automatically opens when a phone/tablet hits an OEM/MTP driver error (`Entity not found`, `WinUSB`, `AOA handshake failed`), replacing scary red toast spam with a calm plain-English guide showing the exact detected device name (e.g. `Samsung (04E8:6860)` or `Google Pixel (18D1:4EE1)`), a **Copy** button, 5 simple steps, an **Open Zadig Helper** button, a **Use Wi-Fi Instead** shortcut, and an expandable **How to undo** tip.

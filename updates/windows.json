@@ -1,6 +1,6 @@
 {
-  "version": "1.5.4",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.5.4.exe",
+  "version": "1.5.5",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.5.5.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Made USB driver setup effortless for non-tech users: added a friendly 'One-Time USB Setup Needed' guided modal with your exact detected device name, 1-click Copy button, plain-English 5-step checklist, 'Use Wi-Fi Instead' shortcut, and 'How to undo' tip. Stops red error toast spam on Samsung/Pixel/OnePlus devices and adds a 'Fix Driver' button on every row in USB Drivers."
+  "notes": "Fixed right-edge text clipping on the 3-step WinUSB Driver Setup card in the USB Drivers tab. Steps now wrap cleanly with numbered badges at every window size."
 }
