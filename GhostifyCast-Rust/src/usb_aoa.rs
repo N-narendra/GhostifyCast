@@ -284,6 +284,13 @@ impl UsbAoaManager {
                                             }
                                         }
                                     }
+                                    Err(rusb::Error::NotFound) => {
+                                        let msg = format!(
+                                            "{vname} ({vid:04X}:{pid:04X}) uses an OEM/MTP driver instead of WinUSB — open USB Drivers tab → Setup USB Driver (Zadig) → select {vname} (or Composite Device) → WinUSB → Replace Driver."
+                                        );
+                                        cb(AoaEvent::Log(msg.clone()));
+                                        last_driver_hint = Some(msg);
+                                    }
                                     Err(rusb::Error::NotSupported) => {
                                         let msg = format!(
                                             "{vname} ({vid:04X}:{pid:04X}) detected — install WinUSB/libusbK driver (Zadig) or switch USB mode to File Transfer (MTP)."

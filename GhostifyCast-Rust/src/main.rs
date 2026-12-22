@@ -1542,6 +1542,17 @@ async fn api_vcam_install(State(st): State<Arc<AppState>>) -> Json<Value> {
     Json(json!({ "ok": true }))
 }
 
+fn parse_pnp_id_part(instance_id: &str, key: &str) -> Option<String> {
+    let upper = instance_id.to_uppercase();
+    let idx = upper.find(key)?;
+    let rest = &upper[idx + key.len()..];
+    let val: String = rest
+        .chars()
+        .take_while(|c| c.is_ascii_hexdigit())
+        .collect();
+    if val.is_empty() { None } else { Some(val) }
+}
+
 async fn api_drivers(State(st): State<Arc<AppState>>) -> Json<Value> {
     let (_aoa_ok, aoa_note) = UsbAoaManager::capabilities_note();
     let usb_list = tokio::task::spawn_blocking(crate::usb_aoa::list_usb_devices)
@@ -1557,9 +1568,29 @@ async fn api_drivers(State(st): State<Arc<AppState>>) -> Json<Value> {
         .iter()
         .filter(|d| d.is_android)
         .map(|d| {
+            let (driver_mode, driver_label, service, recommendation) = if d.is_aoa && d.can_open {
+                ("AOA_READY", "AOA Ready", "WinUSB / libusb", "Ready for No-Debug USB Cast.")
+            } else if d.can_open {
+                ("WINUSB", "WinUSB OK", "WinUSB / libusb", "Driver OK — click Start USB Cast to switch to AOA.")
+            } else {
+                (
+                    "NEEDS_WINUSB",
+                    "Needs WinUSB",
+                    "OEM / MTP Driver",
+                    "Click 'Setup USB Driver (Zadig)' above → select this device → WinUSB → Replace Driver.",
+                )
+            };
             json!({
                 "id": d.id,
+                "name": format!("{} ({}:{})", d.vendor, d.vid, d.pid),
                 "vendor": d.vendor,
+                "vid": d.vid,
+                "pid": d.pid,
+                "mi": "",
+                "service": service,
+                "driver_mode": driver_mode,
+                "driver_label": driver_label,
+                "recommendation": recommendation,
                 "is_aoa": d.is_aoa,
                 "can_open": d.can_open,
                 "status": d.status,
@@ -1570,15 +1601,55 @@ async fn api_drivers(State(st): State<Arc<AppState>>) -> Json<Value> {
     for p in &pnp_list {
         let name = p.get("FriendlyName").and_then(|v| v.as_str()).unwrap_or("Android Device");
         let id = p.get("InstanceId").and_then(|v| v.as_str()).unwrap_or("");
-        let cls = p.get("Class").and_then(|v| v.as_str()).unwrap_or("");
+        let cls = p.get("Class").and_then(|v| v.as_str()).unwrap_or("USB");
         let status = p.get("Status").and_then(|v| v.as_str()).unwrap_or("OK");
+        let vid = parse_pnp_id_part(id, "VID_").unwrap_or_else(|| "—".to_string());
+        let pid = parse_pnp_id_part(id, "PID_").unwrap_or_else(|| "—".to_string());
+        let mi = parse_pnp_id_part(id, "MI_").unwrap_or_default();
+        let vendor = if vid != "—" {
+            u16::from_str_radix(&vid, 16)
+                .map(crate::usb_aoa::vendor_name)
+                .unwrap_or("Android")
+        } else {
+            "Android"
+        };
+        let is_adb_iface = name.to_uppercase().contains("ADB")
+            || cls.eq_ignore_ascii_case("AndroidUsbDeviceClass");
+        let is_winusb = cls.eq_ignore_ascii_case("USBDevice")
+            || name.to_uppercase().contains("WINUSB");
+        let is_composite = name.to_uppercase().contains("COMPOSITE");
+        let (driver_mode, driver_label, recommendation): (&str, &str, String) = if is_adb_iface {
+            ("ADB_READY", "ADB Ready", "Ready for USB Debug (scrcpy) mode.".to_string())
+        } else if is_winusb {
+            ("WINUSB", "WinUSB OK", "Ready for USB No-Debug (AOA) Cast.".to_string())
+        } else if is_composite {
+            (
+                "NEEDS_WINUSB",
+                "OEM Driver",
+                "In Zadig: Options → List All Devices → select this Composite Device → WinUSB → Replace Driver.".to_string(),
+            )
+        } else {
+            (
+                "NEEDS_WINUSB",
+                "MTP / OEM",
+                format!("Windows PnP: {status} ({cls}). Bind WinUSB via Zadig for No-Debug USB Cast, or use Wi-Fi Cast."),
+            )
+        };
         android_devices.push(json!({
             "id": id,
-            "vendor": name,
+            "name": name,
+            "vendor": vendor,
+            "vid": vid,
+            "pid": pid,
+            "mi": mi,
             "class": cls,
+            "service": cls,
+            "driver_mode": driver_mode,
+            "driver_label": driver_label,
+            "recommendation": recommendation,
             "is_aoa": false,
-            "can_open": false,
-            "status": format!("Windows PnP: {status} ({cls}) — if USB Cast says not found, bind WinUSB via Zadig"),
+            "can_open": is_winusb,
+            "status": format!("Windows PnP: {status} ({cls})"),
             "source": "pnp"
         }));
     }

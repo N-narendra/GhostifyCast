@@ -962,11 +962,11 @@
             const cls = (d.driver_mode === "AOA_READY" || d.driver_mode === "ADB_READY") ? "ok"
               : (d.driver_mode === "WINUSB" || d.driver_mode === "LIBUSBK") ? "info" : "warn";
             return `<tr>
-              <td><strong>${d.name}</strong><br><small style="color:var(--text-muted)">${d.vendor}</small></td>
-              <td><code>${d.vid}:${d.pid}</code>${d.mi ? ` <small>MI_${d.mi}</small>` : ""}</td>
-              <td><code>${d.service}</code></td>
-              <td><span class="badge ${cls}">${d.driver_label}</span></td>
-              <td>${d.recommendation || "—"}</td>
+              <td><strong>${d.name || d.vendor || "USB Device"}</strong><br><small style="color:var(--text-muted)">${d.vendor || "Android"}</small></td>
+              <td><code>${d.vid || "—"}:${d.pid || "—"}</code>${d.mi ? ` <small>MI_${d.mi}</small>` : ""}</td>
+              <td><code>${d.service || d.class || "USB"}</code></td>
+              <td><span class="badge ${cls}">${d.driver_label || d.status || "Detected"}</span></td>
+              <td>${d.recommendation || d.status || "—"}</td>
             </tr>`;
           }).join("")}
         </tbody>

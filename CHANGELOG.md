@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.5.3] — 2026-12-22
+### Fixed
+- **USB Drivers Table `undefined` Bug:** Fixed JSON field mismatch between `GET /api/drivers` and the UI table (`name`, `vid`, `pid`, `mi`, `service`, `driver_mode`, `driver_label`, `recommendation`). Now properly displays Windows PnP devices like **Ansh's Tab S9+ (`04E8:6860`)**, `SAMSUNG Mobile USB Composite Device`, `SAMSUNG Mobile USB Modem`, etc., with safe fallbacks.
+- **Samsung / OEM `Entity not found` Hint:** Explicitly handles `rusb::Error::NotFound` in `src/usb_aoa.rs` with clear guidance to bind **WinUSB** via **Setup USB Driver (Zadig)** (instead of showing a cryptic `Entity not found` error).
+
 ## [1.5.2] — 2026-12-22
 ### Added
 - **1-Click USB Driver Setup (Zadig):** Added a **Setup USB Driver (Zadig)** button in both the **USB Drivers** tab and **First-Run Setup Wizard** (Step 2). Calls `POST /api/drivers/zadig` to download official **Zadig 2.9** to `%LOCALAPPDATA%\GhostifyCast\tools\zadig-2.9.exe` (via `curl.exe` with PowerShell fallback) and launches it elevated for one-click **WinUSB** binding on any Android phone or tablet (Samsung, OnePlus, Xiaomi, Oppo, Realme, Vivo, Motorola, Pixel, Lenovo, etc.).

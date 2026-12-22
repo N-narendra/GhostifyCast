@@ -1,6 +1,6 @@
 {
-  "version": "1.5.2",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.5.2.exe",
+  "version": "1.5.3",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.5.3.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Added 1-click 'Setup USB Driver (Zadig)' helper in the USB Drivers tab and First-Run Setup Wizard. Automatically downloads official Zadig 2.9 and launches it elevated to install WinUSB for any Android phone or tablet (Samsung, OnePlus, Xiaomi, Oppo, Realme, Vivo, Motorola, Pixel, Lenovo, etc.)."
+  "notes": "Fixed 'undefined' fields in the USB Drivers table (now shows real Device Name, VID:PID, Interface, Driver/Class, Mode badge, and Zadig guidance). Added a clear WinUSB/Zadig error message when Samsung/OnePlus/Android devices return 'Entity not found' (OEM/MTP driver bound)."
 }
