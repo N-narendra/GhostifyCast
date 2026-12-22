@@ -1,6 +1,6 @@
 {
-  "version": "1.5.3",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.5.3.exe",
+  "version": "1.5.4",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.5.4.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Fixed 'undefined' fields in the USB Drivers table (now shows real Device Name, VID:PID, Interface, Driver/Class, Mode badge, and Zadig guidance). Added a clear WinUSB/Zadig error message when Samsung/OnePlus/Android devices return 'Entity not found' (OEM/MTP driver bound)."
+  "notes": "Made USB driver setup effortless for non-tech users: added a friendly 'One-Time USB Setup Needed' guided modal with your exact detected device name, 1-click Copy button, plain-English 5-step checklist, 'Use Wi-Fi Instead' shortcut, and 'How to undo' tip. Stops red error toast spam on Samsung/Pixel/OnePlus devices and adds a 'Fix Driver' button on every row in USB Drivers."
 }

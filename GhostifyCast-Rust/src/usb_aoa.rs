@@ -277,6 +277,13 @@ impl UsbAoaManager {
                                                 switched = true;
                                                 break;
                                             }
+                                            Err(rusb::Error::NotFound) => {
+                                                let msg = format!(
+                                                    "{vname} ({vid:04X}:{pid:04X}) uses Windows' MTP driver instead of WinUSB — click Setup USB Driver (Zadig) → select {vname} ({vid:04X}:{pid:04X}) → WinUSB → Replace Driver."
+                                                );
+                                                cb(AoaEvent::Log(msg.clone()));
+                                                last_driver_hint = Some(msg);
+                                            }
                                             Err(e) => {
                                                 let msg = format!("AOA handshake failed on {vname} ({vid:04X}:{pid:04X}): {e}");
                                                 cb(AoaEvent::Log(msg.clone()));

@@ -2,6 +2,14 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.5.4] — 2026-12-22
+### Added
+- **Non-Tech Guided USB Setup Modal (`#usbFixModal`):** Automatically opens when a phone/tablet hits an OEM/MTP driver error (`Entity not found`, `WinUSB`, `AOA handshake failed`), replacing scary red toast spam with a calm plain-English guide showing the exact detected device name (e.g. `Samsung (04E8:6860)` or `Google Pixel (18D1:4EE1)`), a **Copy** button, 5 simple steps, an **Open Zadig Helper** button, a **Use Wi-Fi Instead** shortcut, and an expandable **How to undo** tip.
+- **Per-Row `Fix Driver` Buttons:** Every `Needs WinUSB` / `OEM Driver` / `MTP / OEM` row in **USB Drivers** now has a **`Fix Driver`** button that opens the guided modal pre-filled with that exact device.
+
+### Fixed
+- **Google Pixel (`18D1:4EE1`) Handshake Error Hint:** Explicitly catches `rusb::Error::NotFound` during `send_aoa_handshake` in `src/usb_aoa.rs` with clear WinUSB/Zadig guidance.
+
 ## [1.5.3] — 2026-12-22
 ### Fixed
 - **USB Drivers Table `undefined` Bug:** Fixed JSON field mismatch between `GET /api/drivers` and the UI table (`name`, `vid`, `pid`, `mi`, `service`, `driver_mode`, `driver_label`, `recommendation`). Now properly displays Windows PnP devices like **Ansh's Tab S9+ (`04E8:6860`)**, `SAMSUNG Mobile USB Composite Device`, `SAMSUNG Mobile USB Modem`, etc., with safe fallbacks.

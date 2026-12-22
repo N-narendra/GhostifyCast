@@ -961,17 +961,24 @@
           ${rows.map((d) => {
             const cls = (d.driver_mode === "AOA_READY" || d.driver_mode === "ADB_READY") ? "ok"
               : (d.driver_mode === "WINUSB" || d.driver_mode === "LIBUSBK") ? "info" : "warn";
+            const needsFix = (d.driver_mode === "NEEDS_WINUSB" || d.driver_mode === "OEM_DRIVER");
+            const actionHtml = needsFix
+              ? `<button class="card-btn" data-fix-device="${String(d.name || d.vendor || "Android Device").replace(/"/g, "&quot;")}" style="padding:4px 9px;font-size:11.5px">Fix Driver</button>`
+              : (d.recommendation || d.status || "—");
             return `<tr>
               <td><strong>${d.name || d.vendor || "USB Device"}</strong><br><small style="color:var(--text-muted)">${d.vendor || "Android"}</small></td>
               <td><code>${d.vid || "—"}:${d.pid || "—"}</code>${d.mi ? ` <small>MI_${d.mi}</small>` : ""}</td>
               <td><code>${d.service || d.class || "USB"}</code></td>
               <td><span class="badge ${cls}">${d.driver_label || d.status || "Detected"}</span></td>
-              <td>${d.recommendation || d.status || "—"}</td>
+              <td>${actionHtml}</td>
             </tr>`;
           }).join("")}
         </tbody>
       </table>
     ` : `<p class="meta-line">${data.error || "No USB devices found."}</p>`;
+    $("driverDevicesTable").querySelectorAll("[data-fix-device]").forEach((b) => {
+      b.addEventListener("click", () => openUsbFixModal(b.dataset.fixDevice || "Your Android Phone / Tablet"));
+    });
 
     $("supportedDriversList").innerHTML = (data.supported_drivers || []).map((dr) => `
       <div class="driver-info-card">
@@ -982,14 +989,47 @@
   }
   $("btnScanDrivers").addEventListener("click", scanDrivers);
 
+  // ---- Guided Non-Tech USB Setup Modal ----
+  let lastUsbFixPopupTs = 0;
+  let lastUsbFixDevice = "Your Android Phone / Tablet";
+  function openUsbFixModal(deviceName) {
+    const clean = (deviceName || "").trim() || "Your Android Phone / Tablet";
+    lastUsbFixDevice = clean;
+    if ($("usbFixDeviceName")) $("usbFixDeviceName").textContent = clean;
+    if ($("usbFixStepDevice")) $("usbFixStepDevice").textContent = clean;
+    $("usbFixModal")?.classList.add("open");
+  }
+  function closeUsbFixModal() {
+    $("usbFixModal")?.classList.remove("open");
+  }
+  $("btnUsbFixClose")?.addEventListener("click", closeUsbFixModal);
+  $("usbFixModal")?.addEventListener("click", (e) => {
+    if (e.target === $("usbFixModal")) closeUsbFixModal();
+  });
+  $("btnUsbFixCopy")?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(lastUsbFixDevice);
+      toast(`Copied "${lastUsbFixDevice}"`);
+    } catch {
+      toast("Select the device name to copy", "error");
+    }
+  });
+  $("btnUsbFixWifi")?.addEventListener("click", () => {
+    closeUsbFixModal();
+    setModePill("wifi");
+    switchView("cast");
+    toast("Switched to Wi-Fi Cast — no USB driver needed!");
+  });
+  $("btnUsbFixLaunch")?.addEventListener("click", (e) => launchZadigHelper(e.currentTarget));
+
   async function launchZadigHelper(btn) {
     const orig = btn ? btn.textContent : "";
     if (btn) { btn.disabled = true; btn.textContent = "Downloading…"; }
-    toast("Preparing Zadig USB Driver Helper…");
+    toast("Opening Zadig — follow the 5 quick steps on screen.");
     try {
       const res = await api("/api/drivers/zadig", { method: "POST" });
       if (res.ok) {
-        toast("Zadig launched! Select your phone → WinUSB → Replace Driver.");
+        toast("Zadig opened! Pick your device → WinUSB → Replace Driver.");
       } else {
         toast(res.error || "Could not launch Zadig", "error");
       }
@@ -999,7 +1039,7 @@
       if (btn) { btn.disabled = false; btn.textContent = orig || "Setup USB Driver (Zadig)"; }
     }
   }
-  $("btnLaunchZadig")?.addEventListener("click", (e) => launchZadigHelper(e.currentTarget));
+  $("btnLaunchZadig")?.addEventListener("click", () => openUsbFixModal(lastUsbFixDevice));
 
   // ---- Captures ----
   let activePlayerName = "";
@@ -1462,7 +1502,20 @@
         } else if (msg.type === "vcam" && msg.vcam) {
           renderVcam(msg.vcam);
         } else if (msg.type === "toast") {
-          toast(msg.message, msg.level);
+          const text = String(msg.message || "");
+          const isUsbDriverErr = /entity not found|winusb|libusbk|mtp driver|oem\/mtp|aoa handshake failed|cannot open/i.test(text);
+          if (isUsbDriverErr && msg.level === "error") {
+            const now = Date.now();
+            if (now - lastUsbFixPopupTs > 8000) {
+              lastUsbFixPopupTs = now;
+              const m = text.match(/([A-Za-z0-9 /+_-]+?\([0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}\))/);
+              const dev = m ? m[1].trim() : "Your Android Phone / Tablet";
+              toast(`${dev} needs a quick 1-time USB setup.`, "info");
+              openUsbFixModal(dev);
+            }
+          } else {
+            toast(text, msg.level);
+          }
         } else if (msg.type === "log" && msg.entry) {
           allLogs.push(msg.entry);
           if (allLogs.length > 400) allLogs.splice(0, allLogs.length - 400);
@@ -1672,7 +1725,10 @@
     }
     const wzZadigBtn = $("btnWizardZadig");
     if (wzZadigBtn) {
-      wzZadigBtn.addEventListener("click", () => launchZadigHelper(wzZadigBtn));
+      wzZadigBtn.addEventListener("click", () => {
+        $("setupWizard")?.classList.remove("open");
+        openUsbFixModal(lastUsbFixDevice);
+      });
     }
     const drvBtn = $("btnWizardDrivers");
     if (drvBtn) {

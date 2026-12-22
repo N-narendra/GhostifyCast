@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.5.3" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.5.4" />
 </head>
 <body>
   <div class="app-shell">
@@ -946,6 +946,45 @@
     </div>
   </div>
 
+  <!-- Guided Non-Tech USB Setup Modal -->
+  <div class="modal-backdrop" id="usbFixModal" style="z-index:1295">
+    <div class="modal" style="width:460px;max-width:94vw">
+      <div class="row-between">
+        <div>
+          <h3 style="margin:0">One-Time USB Setup Needed</h3>
+          <p class="muted" style="margin:2px 0 0;font-size:12px">Windows' default cable driver blocks screen casting. Takes ~15 seconds.</p>
+        </div>
+        <button class="win-btn" id="btnUsbFixClose" title="Close">×</button>
+      </div>
+
+      <div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.32);display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div style="min-width:0">
+          <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#93c5fd">Select this device in Zadig</div>
+          <strong id="usbFixDeviceName" style="font-size:13.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Your Android Phone / Tablet</strong>
+        </div>
+        <button class="card-btn" id="btnUsbFixCopy" style="flex-shrink:0">Copy</button>
+      </div>
+
+      <ol style="margin:12px 0 0;padding-left:18px;font-size:12.5px;line-height:1.65;color:#e2e8f0">
+        <li>Click <strong>Open Zadig Helper</strong> below and tap <strong>Yes</strong> on the Windows popup.</li>
+        <li>In Zadig, click <strong>Options → List All Devices</strong>.</li>
+        <li>Pick <strong id="usbFixStepDevice">your phone / tablet</strong> from the dropdown.</li>
+        <li>Set the right box to <strong>WinUSB</strong>, then click <strong>Replace Driver</strong>.</li>
+        <li>Unplug &amp; replug the USB cable, then click <strong>Start Mirroring</strong>.</li>
+      </ol>
+
+      <details style="margin-top:10px;font-size:11.5px;color:#94a3b8">
+        <summary style="cursor:pointer">Need file transfer (MTP) back later? How to undo</summary>
+        <p style="margin:6px 0 0;line-height:1.5">Open <strong>Device Manager</strong> → right-click the device → <strong>Uninstall device</strong> → tick <em>Attempt to remove the driver</em> → unplug &amp; replug the cable. Windows automatically restores the original driver.</p>
+      </details>
+
+      <div class="btn-row end mt-sm" style="margin-top:14px;gap:8px">
+        <button class="card-btn" id="btnUsbFixWifi">Use Wi-Fi Instead</button>
+        <button class="primary-pill" id="btnUsbFixLaunch">Open Zadig Helper</button>
+      </div>
+    </div>
+  </div>
+
   <!-- FFmpeg Setup Required Modal -->
   <div class="modal-backdrop" id="ffmpegModal" style="z-index:1290">
     <div class="modal" style="width:420px">
@@ -1049,6 +1088,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.5.3"></script>
+  <script src="/ui/app.js?v=1.5.4"></script>
 </body>
 </html>
