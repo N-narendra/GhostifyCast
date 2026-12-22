@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.5.0" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.5.1" />
 </head>
 <body>
   <div class="app-shell">
@@ -930,7 +930,22 @@
     </div>
   </div>
 
-  <!-- In-App Video / Image Player Modal -->
+  <!-- FFmpeg Setup Required Modal -->
+  <div class="modal-backdrop" id="ffmpegModal" style="z-index:1290">
+    <div class="modal" style="width:420px">
+      <div class="row-between">
+        <h3 style="margin:0">FFmpeg Media Engine Required</h3>
+        <button class="win-btn" id="btnFfmpegModalClose" title="Close">×</button>
+      </div>
+      <p class="muted mt-sm" id="ffmpegModalMsg" style="font-size:12.5px">GhostifyCast needs FFmpeg for MP4 recording and OBS Virtual Camera decoding. Click below to download and set it up automatically (one-time).</p>
+      <div class="btn-row end mt-sm" style="margin-top:14px">
+        <button class="card-btn" id="btnFfmpegModalCancel">Not Now</button>
+        <button class="primary-pill" id="btnFfmpegModalInstall">Download &amp; Setup FFmpeg</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Capture Player Modal -->
   <div class="modal-backdrop" id="capPlayerModal" style="z-index:1275">
     <div class="modal cap-player-modal">
       <div class="row-between" style="margin-bottom:10px">
@@ -1018,6 +1033,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.5.0"></script>
+  <script src="/ui/app.js?v=1.5.1"></script>
 </body>
 </html>

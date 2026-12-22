@@ -1,6 +1,6 @@
 {
-  "version": "1.5.0",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.5.0.exe",
+  "version": "1.5.1",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.5.1.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Major diagnostics & reliability update: improved Samsung/OnePlus/tablet USB detection (libusb + Windows PnP + clear WinUSB error hints), smart FFmpeg lookup with one-click installer, and built-in Log Reader with one-click .zip export to Downloads! Bundles Android APK v1.3.6 (Dark Mode & Tablet Support)."
+  "notes": "Upgraded FFmpeg auto-setup for new users: fast curl.exe + tar.exe downloader with verification, one-click 'Download & Setup' button right inside the First-Run Setup Wizard, and automatic prompt modal if Record is clicked without FFmpeg."
 }

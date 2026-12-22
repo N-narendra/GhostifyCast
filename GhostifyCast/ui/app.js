@@ -342,7 +342,35 @@
       toast(`Screenshot failed: ${err?.message || err}`, "error");
     }
   });
+  function openFfmpegModal() {
+    $("ffmpegModal")?.classList.add("open");
+  }
+  function closeFfmpegModal() {
+    $("ffmpegModal")?.classList.remove("open");
+  }
+  $("btnFfmpegModalClose")?.addEventListener("click", closeFfmpegModal);
+  $("btnFfmpegModalCancel")?.addEventListener("click", closeFfmpegModal);
+  $("btnFfmpegModalInstall")?.addEventListener("click", async () => {
+    const btn = $("btnFfmpegModalInstall");
+    const msg = $("ffmpegModalMsg");
+    if (btn) { btn.disabled = true; btn.textContent = "Downloading…"; }
+    if (msg) msg.textContent = "Downloading & setting up FFmpeg (one-time, ~30–60s)…";
+    const res = await api("/api/ffmpeg/install", { method: "POST" });
+    if (btn) { btn.disabled = false; btn.textContent = "Download & Setup FFmpeg"; }
+    if (res.ok) {
+      toast("FFmpeg installed and ready!");
+      closeFfmpegModal();
+      refreshFfmpegStatus();
+      refreshSetupChecks();
+    } else {
+      if (msg) msg.textContent = res.error || "Download failed — check internet and retry.";
+      toast(res.error || "FFmpeg install failed", "error");
+    }
+  });
+
   $("btnRecord").addEventListener("click", async () => {
+    const ff = await api("/api/ffmpeg/status");
+    if (!ff.installed) { openFfmpegModal(); return; }
     const res = await api("/api/stream/record", { method: "POST", body: JSON.stringify({ action: "toggle" }) });
     if (res.ok) {
       $("btnRecord").classList.toggle("recording", res.recording);
@@ -1570,8 +1598,11 @@
       ),
       itemHtml(
         "FFmpeg Media Engine",
-        c.ffmpeg ? "Ready for MP4 recording, screenshots & Virtual Camera." : "FFmpeg missing from PATH.",
         c.ffmpeg
+          ? "Ready for MP4 recording, screenshots & Virtual Camera."
+          : "Missing — click Download & Setup to install FFmpeg automatically (one-time).",
+        c.ffmpeg,
+        c.ffmpeg ? "" : `<button class="primary-pill" id="btnWizardInstallFfmpeg">Download &amp; Setup</button>`
       ),
       itemHtml(
         "Android Phone USB Drivers",
@@ -1587,6 +1618,25 @@
         c.scrcpy
       ),
     ].join("");
+
+    const instFfBtn = $("btnWizardInstallFfmpeg");
+    if (instFfBtn) {
+      instFfBtn.addEventListener("click", async () => {
+        instFfBtn.disabled = true;
+        instFfBtn.textContent = "Downloading…";
+        toast("Downloading & setting up FFmpeg (~30–60s)…");
+        const r = await api("/api/ffmpeg/install", { method: "POST" });
+        if (r.ok) {
+          toast("FFmpeg installed and ready!");
+          refreshFfmpegStatus();
+          refreshSetupChecks();
+        } else {
+          instFfBtn.disabled = false;
+          instFfBtn.textContent = "Download & Setup";
+          toast(r.error || "FFmpeg install failed", "error");
+        }
+      });
+    }
 
     const instBtn = $("btnWizardInstallCam");
     if (instBtn) {

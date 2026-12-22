@@ -1340,7 +1340,7 @@ async fn api_setup_status(State(st): State<Arc<AppState>>) -> Json<Value> {
         "checks": {
             "aoa_backend": aoa_ok,
             "aoa_note": aoa_note,
-            "ffmpeg": ffmpeg_available(),
+            "ffmpeg": crate::recorder::ffmpeg_status().0,
             "vcam_python": gcam.is_some(),
             "vcam_named": gcam.is_some(),
             "vcam_device": gcam.unwrap_or_else(|| "OBS Virtual Camera".to_string()),
@@ -1635,41 +1635,111 @@ async fn api_ffmpeg_status() -> Json<Value> {
 }
 
 async fn api_ffmpeg_install(State(st): State<Arc<AppState>>) -> Json<Value> {
-    st.log("Installing FFmpeg to %LOCALAPPDATA%\\GhostifyCast\\tools\\ffmpeg…", "info");
+    st.log("Downloading & installing FFmpeg to %LOCALAPPDATA%\\GhostifyCast\\tools\\ffmpeg…", "info");
     let res = tokio::task::spawn_blocking(|| {
         let local = std::env::var("LOCALAPPDATA").map_err(|_| "LOCALAPPDATA missing".to_string())?;
         let dest = PathBuf::from(local).join("GhostifyCast").join("tools").join("ffmpeg");
         let _ = fs::create_dir_all(&dest);
         let zip_path = std::env::temp_dir().join("ghostifycast-ffmpeg.zip");
+        let ext_dir = std::env::temp_dir().join("gc-ffmpeg-ext");
+        let _ = fs::remove_file(&zip_path);
+        let _ = fs::remove_dir_all(&ext_dir);
+        let _ = fs::create_dir_all(&ext_dir);
         let url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip";
-        let script = format!(
+
+        // 1. Download using fast built-in curl.exe (Windows 10/11), fallback to PowerShell
+        let curl_ok = hidden_cmd("curl.exe")
+            .args([
+                "-L",
+                "--fail",
+                "--retry",
+                "2",
+                "--connect-timeout",
+                "15",
+                "-o",
+                &zip_path.to_string_lossy(),
+                url,
+            ])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+            && fs::metadata(&zip_path).map(|m| m.len()).unwrap_or(0) > 10_000_000;
+
+        if !curl_ok {
+            let ps_dl = format!(
+                "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '{url}' -OutFile '{}' -UseBasicParsing",
+                zip_path.display()
+            );
+            let out = hidden_cmd("powershell")
+                .args(["-NoProfile", "-Command", &ps_dl])
+                .output()
+                .map_err(|e| format!("Download failed: {e}"))?;
+            if !out.status.success() {
+                return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+            }
+        }
+
+        // 2. Extract using fast built-in tar.exe (Windows 10/11), fallback to Expand-Archive
+        let tar_ok = hidden_cmd("tar.exe")
+            .args([
+                "-xf",
+                &zip_path.to_string_lossy(),
+                "-C",
+                &ext_dir.to_string_lossy(),
+            ])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+
+        if !tar_ok {
+            let ps_ex = format!(
+                "$ErrorActionPreference='Stop'; Expand-Archive -Path '{}' -DestinationPath '{}' -Force",
+                zip_path.display(),
+                ext_dir.display()
+            );
+            let out = hidden_cmd("powershell")
+                .args(["-NoProfile", "-Command", &ps_ex])
+                .output()
+                .map_err(|e| format!("Extract failed: {e}"))?;
+            if !out.status.success() {
+                return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+            }
+        }
+
+        // 3. Locate & copy ffmpeg.exe + ffprobe.exe
+        let ps_cp = format!(
             "$ErrorActionPreference='Stop'; \
-             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; \
-             Invoke-WebRequest -Uri '{url}' -OutFile '{}' -UseBasicParsing; \
-             $ext = Join-Path $env:TEMP 'gc-ffmpeg-ext'; \
-             Remove-Item $ext -Recurse -Force -ErrorAction SilentlyContinue; \
-             Expand-Archive -Path '{}' -DestinationPath $ext -Force; \
-             $ff = Get-ChildItem $ext -Recurse -Filter 'ffmpeg.exe' | Select-Object -First 1; \
-             $fp = Get-ChildItem $ext -Recurse -Filter 'ffprobe.exe' | Select-Object -First 1; \
-             if (-not $ff) {{ throw 'ffmpeg.exe not found in archive' }}; \
+             $ff = Get-ChildItem '{}' -Recurse -Filter 'ffmpeg.exe' | Select-Object -First 1; \
+             $fp = Get-ChildItem '{}' -Recurse -Filter 'ffprobe.exe' | Select-Object -First 1; \
+             if (-not $ff) {{ throw 'ffmpeg.exe not found in downloaded archive' }}; \
              Copy-Item $ff.FullName '{}' -Force; \
-             if ($fp) {{ Copy-Item $fp.FullName '{}' -Force }}; \
-             Remove-Item $ext -Recurse -Force -ErrorAction SilentlyContinue; \
-             Remove-Item '{}' -Force -ErrorAction SilentlyContinue",
-            zip_path.display(),
-            zip_path.display(),
+             if ($fp) {{ Copy-Item $fp.FullName '{}' -Force }}",
+            ext_dir.display(),
+            ext_dir.display(),
             dest.join("ffmpeg.exe").display(),
             dest.join("ffprobe.exe").display(),
-            zip_path.display(),
         );
-        let out = hidden_cmd("powershell")
-            .args(["-NoProfile", "-Command", &script])
+        let cp_out = hidden_cmd("powershell")
+            .args(["-NoProfile", "-Command", &ps_cp])
             .output()
-            .map_err(|e| e.to_string())?;
-        if !out.status.success() {
-            return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+            .map_err(|e| format!("Copy failed: {e}"))?;
+        let _ = fs::remove_dir_all(&ext_dir);
+        let _ = fs::remove_file(&zip_path);
+        if !cp_out.status.success() {
+            return Err(String::from_utf8_lossy(&cp_out.stderr).trim().to_string());
         }
-        Ok::<String, String>(dest.join("ffmpeg.exe").to_string_lossy().to_string())
+
+        // 4. Verify installed binary actually runs
+        let ff_exe = dest.join("ffmpeg.exe");
+        let ver_ok = hidden_cmd(&ff_exe)
+            .arg("-version")
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if !ver_ok {
+            return Err("Downloaded ffmpeg.exe failed to run (-version check)".to_string());
+        }
+        Ok::<String, String>(ff_exe.to_string_lossy().to_string())
     })
     .await
     .unwrap_or_else(|e| Err(e.to_string()));

@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.5.1] — 2026-12-22
+### Improved
+- **First-Run FFmpeg Auto-Setup:** Added a **Download & Setup** button right inside Step 2 of the **Setup Wizard** and an automatic **FFmpeg Media Engine Required** modal when clicking **Record** without FFmpeg installed.
+- **Faster, Reliable Downloader (`curl.exe` + `tar.exe`):** Replaced the slow PowerShell-only downloader with Windows built-in `curl.exe -L --fail --retry 2` and `tar.exe -xf` (with PowerShell fallback) plus `-version` verification. Fixed `/api/setup/status` to use the smart `ffmpeg_status()` finder instead of bare `PATH`.
+
 ## [1.5.0] — 2026-12-22
 ### Added
 - **Built-In Log Reader & Export (.zip):** Persists logs to `%LOCALAPPDATA%\GhostifyCast\logs\ghostifycast.log` (5 MB auto-rotate). New **Log Reader & Diagnostics** card in **Settings** with `All` / `Info` / `Errors` filters, **Refresh**, **Copy**, **Clear**, and one-click **Export Logs (.zip)** that writes `GhostifyCast-Logs-YYYYMMDD-HHMMSS.zip` directly to your **Downloads** folder (includes `ghostifycast.log`, `system_info.json`, `usb_devices.json`, and `settings.json`).
