@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -91,6 +92,62 @@ public class MainActivity extends Activity {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
     }
 
+    private boolean isDarkMode() {
+        int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return mode == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private AlertDialog.Builder dialogBuilder() {
+        int theme = isDarkMode()
+                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        return new AlertDialog.Builder(this, theme);
+    }
+
+    private int cBg() { return Color.parseColor(isDarkMode() ? "#0B1120" : "#F1F5FB"); }
+    private int cCard() { return Color.parseColor(isDarkMode() ? "#111A2E" : "#FFFFFF"); }
+    private int cSubtle() { return Color.parseColor(isDarkMode() ? "#1E293B" : "#F5F8FD"); }
+    private int cBorder() { return Color.parseColor(isDarkMode() ? "#25324D" : "#DFE6F2"); }
+    private int cBorderStrong() { return Color.parseColor(isDarkMode() ? "#334466" : "#C8D5EA"); }
+    private int cText() { return Color.parseColor(isDarkMode() ? "#F1F5F9" : "#0F172A"); }
+    private int cTextMuted() { return Color.parseColor(isDarkMode() ? "#94A3B8" : "#475569"); }
+    private int cTextSoft() { return Color.parseColor(isDarkMode() ? "#64748B" : "#64748B"); }
+    private int cAccent() { return Color.parseColor("#2563EB"); }
+    private int cAccentText() { return Color.parseColor(isDarkMode() ? "#60A5FA" : "#2563EB"); }
+    private int cAccentSoft() { return Color.parseColor(isDarkMode() ? "#172554" : "#E8F0FE"); }
+    private int cAccentBorder() { return Color.parseColor(isDarkMode() ? "#1E40AF" : "#BFDBFE"); }
+    private int cDangerText() { return Color.parseColor(isDarkMode() ? "#F87171" : "#DC2626"); }
+    private int cDangerBg() { return Color.parseColor(isDarkMode() ? "#2A1215" : "#FEF2F2"); }
+    private int cDangerBorder() { return Color.parseColor(isDarkMode() ? "#7F1D1D" : "#FECACA"); }
+    private int cGreenText() { return Color.parseColor(isDarkMode() ? "#34D399" : "#059669"); }
+    private int cGreenBg() { return Color.parseColor(isDarkMode() ? "#062A22" : "#ECFDF5"); }
+    private int cGreenBorder() { return Color.parseColor(isDarkMode() ? "#065F46" : "#A7F3D0"); }
+
+    private void applySystemBars() {
+        try {
+            boolean dark = isDarkMode();
+            int bg = cBg();
+            getWindow().setStatusBarColor(bg);
+            getWindow().setNavigationBarColor(bg);
+            if (Build.VERSION.SDK_INT >= 23) {
+                int flags = getWindow().getDecorView().getSystemUiVisibility();
+                if (dark) {
+                    flags &= ~android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                } else {
+                    flags |= android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                }
+                if (Build.VERSION.SDK_INT >= 26) {
+                    if (dark) {
+                        flags &= ~android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    } else {
+                        flags |= android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                }
+                getWindow().getDecorView().setSystemUiVisibility(flags);
+            }
+        } catch (Exception ignored) {}
+    }
+
     private GradientDrawable pill(int fill, int stroke, int strokeDp, int radiusDp) {
         GradientDrawable gd = new GradientDrawable();
         gd.setColor(fill);
@@ -145,149 +202,7 @@ public class MainActivity extends Activity {
         CastService.liveMicVol = micVol;
         pendingMode = CastService.MODE_AOA;
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.parseColor("#F1F5FB"));
-        scroll.setFillViewport(true);
-
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER);
-        root.setPadding(dp(26), dp(36), dp(26), dp(28));
-
-        // Mascot + Brand
-        LinearLayout badge = new LinearLayout(this);
-        badge.setGravity(Gravity.CENTER);
-        badge.setPadding(dp(10), dp(10), dp(10), dp(10));
-        badge.setBackground(pill(Color.WHITE, Color.parseColor("#C8D5EA"), 1, 28));
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.ghostify_logo);
-        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        badge.addView(logo, new LinearLayout.LayoutParams(dp(78), dp(78)));
-        root.addView(badge, new LinearLayout.LayoutParams(dp(98), dp(98)));
-
-        LinearLayout titleRow = new LinearLayout(this);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams trLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        trLp.topMargin = dp(14);
-        root.addView(titleRow, trLp);
-
-        TextView title = new TextView(this);
-        title.setText("GhostifyCast");
-        title.setTextSize(26);
-        title.setTypeface(null, Typeface.BOLD);
-        title.setTextColor(Color.parseColor("#0F172A"));
-        titleRow.addView(title);
-
-        TextView ver = new TextView(this);
-        ver.setText("v" + Updater.getInstalledVersionName(this));
-        ver.setTextSize(11);
-        ver.setTypeface(null, Typeface.BOLD);
-        ver.setTextColor(Color.parseColor("#2563EB"));
-        ver.setPadding(dp(8), dp(2), dp(8), dp(2));
-        ver.setBackground(pill(Color.parseColor("#E8F0FE"), Color.parseColor("#BFDBFE"), 1, 99));
-        LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        vLp.leftMargin = dp(8);
-        titleRow.addView(ver, vLp);
-
-        // Live status pill with colored dot (Disconnected / Connecting / Live / Paused)
-        statusPill = new LinearLayout(this);
-        statusPill.setOrientation(LinearLayout.HORIZONTAL);
-        statusPill.setGravity(Gravity.CENTER);
-        statusPill.setPadding(dp(16), dp(10), dp(16), dp(10));
-        statusPill.setBackground(pill(Color.WHITE, Color.parseColor("#DFE6F2"), 1, 99));
-        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        sLp.topMargin = dp(16);
-        root.addView(statusPill, sLp);
-
-        statusDot = new android.view.View(this);
-        statusDot.setBackground(pill(Color.parseColor("#94A3B8"), 0, 0, 99));
-        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(9), dp(9));
-        dotLp.rightMargin = dp(8);
-        statusPill.addView(statusDot, dotLp);
-
-        txtStatus = new TextView(this);
-        txtStatus.setText("Disconnected");
-        txtStatus.setTextSize(13);
-        txtStatus.setTypeface(null, Typeface.BOLD);
-        txtStatus.setTextColor(Color.parseColor("#475569"));
-        statusPill.addView(txtStatus);
-
-        // Clean Primary Card — just 3 simple actions!
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(16), dp(10), dp(16), dp(16));
-        card.setBackground(pill(Color.WHITE, Color.parseColor("#DFE6F2"), 1, 22));
-        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        cLp.topMargin = dp(18);
-        root.addView(card, cLp);
-
-        Button btnUsb = makePillButton("Start USB Cast", Color.WHITE, Color.parseColor("#2563EB"), 0, 54, true);
-        Button btnWifi = makePillButton("Start Wi-Fi Cast", Color.parseColor("#0F172A"), Color.parseColor("#F5F8FD"), Color.parseColor("#C8D5EA"), 52, true);
-        Button btnStop = makePillButton("Stop Casting", Color.parseColor("#DC2626"), Color.parseColor("#FEF2F2"), Color.parseColor("#FECACA"), 44, false);
-        btnUsbRef = btnUsb;
-        btnWifiRef = btnWifi;
-        btnStopRef = btnStop;
-
-        card.addView(btnUsb);
-        card.addView(btnWifi);
-        card.addView(btnStop);
-
-        // Compact bottom utility chips: Audio | IP | Update
-        LinearLayout chipRow = new LinearLayout(this);
-        chipRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams crLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        crLp.topMargin = dp(16);
-        root.addView(chipRow, crLp);
-
-        txtAudioToggle = makeChip(audioChipLabel(),
-                audioEnabled ? Color.parseColor("#2563EB") : Color.parseColor("#64748B"),
-                Color.WHITE, Color.parseColor("#DFE6F2"));
-        TextView chipIp = makeChip("Wi-Fi IP", Color.parseColor("#334155"), Color.WHITE, Color.parseColor("#DFE6F2"));
-        TextView chipUpdate = makeChip("Update", Color.parseColor("#059669"), Color.parseColor("#ECFDF5"), Color.parseColor("#A7F3D0"));
-
-        chipRow.addView(txtAudioToggle);
-        chipRow.addView(chipIp);
-        chipRow.addView(chipUpdate);
-
-        // One-tap Screen Timeout shortcut (zero permissions — opens Android Display Settings)
-        TextView chipTimeout = new TextView(this);
-        chipTimeout.setText("Screen Timeout (Display Settings)");
-        chipTimeout.setTextSize(12f);
-        chipTimeout.setTypeface(null, Typeface.BOLD);
-        chipTimeout.setTextColor(Color.parseColor("#334155"));
-        chipTimeout.setGravity(Gravity.CENTER);
-        chipTimeout.setPadding(dp(14), dp(10), dp(14), dp(10));
-        chipTimeout.setBackground(pill(Color.WHITE, Color.parseColor("#DFE6F2"), 1, 99));
-        LinearLayout.LayoutParams toLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        toLp.topMargin = dp(10);
-        root.addView(chipTimeout, toLp);
-        chipTimeout.setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
-            } catch (Exception e) {
-                setStatus("Open Settings → Display → Screen timeout");
-            }
-        });
-
-        // Subtle footer link for Terms & Privacy
-        TextView legalLink = new TextView(this);
-        legalLink.setText("Terms & Privacy");
-        legalLink.setTextSize(12);
-        legalLink.setTextColor(Color.parseColor("#64748B"));
-        legalLink.setGravity(Gravity.CENTER);
-        legalLink.setPadding(dp(12), dp(14), dp(12), dp(6));
-        root.addView(legalLink);
-        legalLink.setOnClickListener(v -> showTermsDialog(false));
-
-        scroll.addView(root);
-        setContentView(scroll);
+        buildUi();
 
         if (!prefs.getBoolean("terms_accepted", false)) {
             showTermsDialog(true);
@@ -314,6 +229,212 @@ public class MainActivity extends Activity {
             }
             if (need) requestPermissions(perms, REQ_PERMS);
         }
+
+        handleUsbIntent(getIntent());
+        startRemotePromptListener();
+        if (prefs.getBoolean("terms_accepted", false)) {
+            Updater.checkForUpdateSilent(
+                    this,
+                    prefs.getString("update_url", ""),
+                    prefs.getString("last_ip", ""),
+                    this::setStatus
+            );
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        buildUi();
+        setLiveState(CastService.currentState, CastService.currentStatusText);
+    }
+
+    private void buildUi() {
+        applySystemBars();
+        Configuration cfg = getResources().getConfiguration();
+        int screenWidthDp = cfg.screenWidthDp;
+        boolean wideTablet = (screenWidthDp >= 720 && cfg.orientation == Configuration.ORIENTATION_LANDSCAPE);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(cBg());
+        scroll.setFillViewport(true);
+
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setGravity(Gravity.CENTER);
+        outer.setPadding(dp(wideTablet ? 36 : 22), dp(28), dp(wideTablet ? 36 : 22), dp(24));
+
+        // Responsive max-width wrapper so phones stay edge-to-edge and tablets stay crisp & balanced
+        LinearLayout shell = new LinearLayout(this);
+        shell.setOrientation(wideTablet ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        shell.setGravity(Gravity.CENTER);
+        int maxW = wideTablet ? Math.min(screenWidthDp - 72, 820) : Math.min(screenWidthDp - 44, 460);
+        LinearLayout.LayoutParams shellLp = new LinearLayout.LayoutParams(
+                maxW > 0 ? dp(maxW) : LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        outer.addView(shell, shellLp);
+
+        // Brand + Status column
+        LinearLayout brandCol = new LinearLayout(this);
+        brandCol.setOrientation(LinearLayout.VERTICAL);
+        brandCol.setGravity(Gravity.CENTER);
+        if (wideTablet) {
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            blp.rightMargin = dp(28);
+            shell.addView(brandCol, blp);
+        } else {
+            shell.addView(brandCol, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
+
+        // Mascot + Brand
+        int logoBoxDp = wideTablet ? 116 : 98;
+        int logoImgDp = wideTablet ? 92 : 78;
+        LinearLayout badge = new LinearLayout(this);
+        badge.setGravity(Gravity.CENTER);
+        badge.setPadding(dp(10), dp(10), dp(10), dp(10));
+        badge.setBackground(pill(cCard(), cBorderStrong(), 1, 28));
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.ghostify_logo);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        badge.addView(logo, new LinearLayout.LayoutParams(dp(logoImgDp), dp(logoImgDp)));
+        brandCol.addView(badge, new LinearLayout.LayoutParams(dp(logoBoxDp), dp(logoBoxDp)));
+
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams trLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        trLp.topMargin = dp(14);
+        brandCol.addView(titleRow, trLp);
+
+        TextView title = new TextView(this);
+        title.setText("GhostifyCast");
+        title.setTextSize(wideTablet ? 28 : 26);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setTextColor(cText());
+        titleRow.addView(title);
+
+        TextView ver = new TextView(this);
+        ver.setText("v" + Updater.getInstalledVersionName(this));
+        ver.setTextSize(11);
+        ver.setTypeface(null, Typeface.BOLD);
+        ver.setTextColor(cAccentText());
+        ver.setPadding(dp(8), dp(2), dp(8), dp(2));
+        ver.setBackground(pill(cAccentSoft(), cAccentBorder(), 1, 99));
+        LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        vLp.leftMargin = dp(8);
+        titleRow.addView(ver, vLp);
+
+        // Live status pill with colored dot (Disconnected / Connecting / Live / Paused)
+        statusPill = new LinearLayout(this);
+        statusPill.setOrientation(LinearLayout.HORIZONTAL);
+        statusPill.setGravity(Gravity.CENTER);
+        statusPill.setPadding(dp(16), dp(10), dp(16), dp(10));
+        statusPill.setBackground(pill(cCard(), cBorder(), 1, 99));
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        sLp.topMargin = dp(16);
+        brandCol.addView(statusPill, sLp);
+
+        statusDot = new android.view.View(this);
+        statusDot.setBackground(pill(Color.parseColor("#94A3B8"), 0, 0, 99));
+        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(9), dp(9));
+        dotLp.rightMargin = dp(8);
+        statusPill.addView(statusDot, dotLp);
+
+        txtStatus = new TextView(this);
+        txtStatus.setText("Disconnected");
+        txtStatus.setTextSize(13);
+        txtStatus.setTypeface(null, Typeface.BOLD);
+        txtStatus.setTextColor(cTextMuted());
+        statusPill.addView(txtStatus);
+
+        // Controls column
+        LinearLayout ctrlCol = new LinearLayout(this);
+        ctrlCol.setOrientation(LinearLayout.VERTICAL);
+        ctrlCol.setGravity(Gravity.CENTER_HORIZONTAL);
+        if (wideTablet) {
+            shell.addView(ctrlCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.15f));
+        } else {
+            shell.addView(ctrlCol, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
+
+        // Clean Primary Card — just 3 simple actions!
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(10), dp(16), dp(16));
+        card.setBackground(pill(cCard(), cBorder(), 1, 22));
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cLp.topMargin = dp(wideTablet ? 0 : 18);
+        ctrlCol.addView(card, cLp);
+
+        Button btnUsb = makePillButton("Start USB Cast", Color.WHITE, cAccent(), 0, 54, true);
+        Button btnWifi = makePillButton("Start Wi-Fi Cast", cText(), cSubtle(), cBorderStrong(), 52, true);
+        Button btnStop = makePillButton("Stop Casting", cDangerText(), cDangerBg(), cDangerBorder(), 44, false);
+        btnUsbRef = btnUsb;
+        btnWifiRef = btnWifi;
+        btnStopRef = btnStop;
+
+        card.addView(btnUsb);
+        card.addView(btnWifi);
+        card.addView(btnStop);
+
+        // Compact bottom utility chips: Audio | IP | Update
+        LinearLayout chipRow = new LinearLayout(this);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams crLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        crLp.topMargin = dp(16);
+        ctrlCol.addView(chipRow, crLp);
+
+        txtAudioToggle = makeChip(audioChipLabel(),
+                audioEnabled ? cAccentText() : cTextSoft(),
+                cCard(), cBorder());
+        TextView chipIp = makeChip("Wi-Fi IP", cTextMuted(), cCard(), cBorder());
+        TextView chipUpdate = makeChip("Update", cGreenText(), cGreenBg(), cGreenBorder());
+
+        chipRow.addView(txtAudioToggle);
+        chipRow.addView(chipIp);
+        chipRow.addView(chipUpdate);
+
+        // One-tap Screen Timeout shortcut (zero permissions — opens Android Display Settings)
+        TextView chipTimeout = new TextView(this);
+        chipTimeout.setText("Screen Timeout (Display Settings)");
+        chipTimeout.setTextSize(12f);
+        chipTimeout.setTypeface(null, Typeface.BOLD);
+        chipTimeout.setTextColor(cTextMuted());
+        chipTimeout.setGravity(Gravity.CENTER);
+        chipTimeout.setPadding(dp(14), dp(10), dp(14), dp(10));
+        chipTimeout.setBackground(pill(cCard(), cBorder(), 1, 99));
+        LinearLayout.LayoutParams toLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        toLp.topMargin = dp(10);
+        ctrlCol.addView(chipTimeout, toLp);
+        chipTimeout.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
+            } catch (Exception e) {
+                setStatus("Open Settings → Display → Screen timeout");
+            }
+        });
+
+        // Subtle footer link for Terms & Privacy
+        TextView legalLink = new TextView(this);
+        legalLink.setText("Terms & Privacy");
+        legalLink.setTextSize(12);
+        legalLink.setTextColor(cTextSoft());
+        legalLink.setGravity(Gravity.CENTER);
+        legalLink.setPadding(dp(12), dp(14), dp(12), dp(6));
+        ctrlCol.addView(legalLink);
+        legalLink.setOnClickListener(v -> showTermsDialog(false));
+
+        scroll.addView(outer);
+        setContentView(scroll);
 
         btnUsb.setOnClickListener(v -> startUsbAoaFlow());
         btnWifi.setOnClickListener(v -> startWifiFlowAuto());
@@ -343,17 +464,6 @@ public class MainActivity extends Activity {
             showUpdateUrlDialog();
             return true;
         });
-
-        handleUsbIntent(getIntent());
-        startRemotePromptListener();
-        if (prefs.getBoolean("terms_accepted", false)) {
-            Updater.checkForUpdateSilent(
-                    this,
-                    prefs.getString("update_url", ""),
-                    prefs.getString("last_ip", ""),
-                    this::setStatus
-            );
-        }
     }
 
     /** Listens on UDP 53544 so clicking "Start Mirroring" on Windows pops up casting automatically on this phone. */
@@ -408,7 +518,7 @@ public class MainActivity extends Activity {
     private void updateAudioChip() {
         if (txtAudioToggle == null) return;
         txtAudioToggle.setText(audioChipLabel());
-        txtAudioToggle.setTextColor(audioEnabled ? Color.parseColor("#2563EB") : Color.parseColor("#64748B"));
+        txtAudioToggle.setTextColor(audioEnabled ? cAccentText() : cTextSoft());
     }
 
     private void showAudioMixerDialog() {
@@ -420,7 +530,7 @@ public class MainActivity extends Activity {
         swEnable.setText("Send Audio to PC");
         swEnable.setTextSize(14f);
         swEnable.setTypeface(null, Typeface.BOLD);
-        swEnable.setTextColor(Color.parseColor("#0F172A"));
+        swEnable.setTextColor(cText());
         swEnable.setChecked(audioEnabled);
         box.addView(swEnable);
 
@@ -428,7 +538,7 @@ public class MainActivity extends Activity {
         modeLbl.setText("Audio Source");
         modeLbl.setTextSize(12f);
         modeLbl.setTypeface(null, Typeface.BOLD);
-        modeLbl.setTextColor(Color.parseColor("#475569"));
+        modeLbl.setTextColor(cTextMuted());
         LinearLayout.LayoutParams mlLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         mlLp.topMargin = dp(14);
@@ -441,9 +551,9 @@ public class MainActivity extends Activity {
         mrLp.topMargin = dp(8);
         box.addView(modeRow, mrLp);
 
-        final TextView chipInt = makeChip("Internal", Color.parseColor("#334155"), Color.WHITE, Color.parseColor("#DFE6F2"));
-        final TextView chipMic = makeChip("Mic", Color.parseColor("#334155"), Color.WHITE, Color.parseColor("#DFE6F2"));
-        final TextView chipBoth = makeChip("Both", Color.parseColor("#334155"), Color.WHITE, Color.parseColor("#DFE6F2"));
+        final TextView chipInt = makeChip("Internal", cTextMuted(), cSubtle(), cBorder());
+        final TextView chipMic = makeChip("Mic", cTextMuted(), cSubtle(), cBorder());
+        final TextView chipBoth = makeChip("Both", cTextMuted(), cSubtle(), cBorder());
         modeRow.addView(chipInt);
         modeRow.addView(chipMic);
         modeRow.addView(chipBoth);
@@ -456,7 +566,7 @@ public class MainActivity extends Activity {
         intVolLbl.setText("Internal Audio Volume: " + selIntVol[0] + "%");
         intVolLbl.setTextSize(12.5f);
         intVolLbl.setTypeface(null, Typeface.BOLD);
-        intVolLbl.setTextColor(Color.parseColor("#0F172A"));
+        intVolLbl.setTextColor(cText());
         LinearLayout.LayoutParams ivlLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         ivlLp.topMargin = dp(16);
@@ -471,7 +581,7 @@ public class MainActivity extends Activity {
         micVolLbl.setText("Microphone Volume: " + selMicVol[0] + "%");
         micVolLbl.setTextSize(12.5f);
         micVolLbl.setTypeface(null, Typeface.BOLD);
-        micVolLbl.setTextColor(Color.parseColor("#0F172A"));
+        micVolLbl.setTextColor(cText());
         LinearLayout.LayoutParams mvlLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         mvlLp.topMargin = dp(12);
@@ -485,7 +595,7 @@ public class MainActivity extends Activity {
         TextView hint = new TextView(this);
         hint.setText("Tip: Changes apply live while casting. Long-press Audio chip to mute quickly.");
         hint.setTextSize(11.5f);
-        hint.setTextColor(Color.parseColor("#64748B"));
+        hint.setTextColor(cTextSoft());
         LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         hLp.topMargin = dp(12);
@@ -498,10 +608,10 @@ public class MainActivity extends Activity {
             String[] keys = new String[]{CastService.AUDIO_MODE_INTERNAL, CastService.AUDIO_MODE_MIC, CastService.AUDIO_MODE_BOTH};
             for (int i = 0; i < chips.length; i++) {
                 boolean active = keys[i].equals(m);
-                chips[i].setTextColor(active ? Color.WHITE : Color.parseColor("#334155"));
+                chips[i].setTextColor(active ? Color.WHITE : cTextMuted());
                 chips[i].setBackground(pill(
-                        active ? Color.parseColor("#2563EB") : Color.parseColor("#F1F5FB"),
-                        active ? Color.parseColor("#2563EB") : Color.parseColor("#DFE6F2"),
+                        active ? cAccent() : cSubtle(),
+                        active ? cAccent() : cBorder(),
                         1, 99
                 ));
                 chips[i].setAlpha(on ? 1f : 0.45f);
@@ -542,7 +652,7 @@ public class MainActivity extends Activity {
 
         refreshModeUi.run();
 
-        new AlertDialog.Builder(this)
+        dialogBuilder()
                 .setTitle("Audio Mixer")
                 .setView(box)
                 .setNegativeButton("Cancel", (d, w) -> {
@@ -573,9 +683,11 @@ public class MainActivity extends Activity {
         EditText input = new EditText(this);
         input.setHint("e.g. 192.168.0.234");
         input.setText(prefs.getString("last_ip", ""));
+        input.setTextColor(cText());
+        input.setHintTextColor(cTextSoft());
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setPadding(dp(16), dp(12), dp(16), dp(12));
-        new AlertDialog.Builder(this)
+        dialogBuilder()
                 .setTitle("PC Wi-Fi IP")
                 .setMessage("Leave blank to auto-discover on your Wi-Fi.")
                 .setView(input)
@@ -597,7 +709,7 @@ public class MainActivity extends Activity {
                 + "Terms of Use\n"
                 + "• Only cast devices and content you own or have permission to mirror.\n"
                 + "• Software is provided \"as is\" for personal use.";
-        AlertDialog.Builder b = new AlertDialog.Builder(this)
+        AlertDialog.Builder b = dialogBuilder()
                 .setTitle("Terms & Privacy")
                 .setMessage(msg);
         if (requireConsent) {
@@ -617,9 +729,11 @@ public class MainActivity extends Activity {
         EditText input = new EditText(this);
         input.setHint("https://.../latest.json (blank = LAN PC)");
         input.setText(prefs.getString("update_url", ""));
+        input.setTextColor(cText());
+        input.setHintTextColor(cTextSoft());
         input.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
         input.setPadding(dp(16), dp(12), dp(16), dp(12));
-        new AlertDialog.Builder(this)
+        dialogBuilder()
                 .setTitle("Online Update URL")
                 .setMessage("Enter an HTTPS JSON manifest URL (e.g. GitHub Releases), or leave blank to update directly from your GhostifyCast PC over Wi-Fi.")
                 .setView(input)
@@ -634,25 +748,26 @@ public class MainActivity extends Activity {
     private void setLiveState(String state, String text) {
         runOnUiThread(() -> {
             txtStatus.setText(text);
+            boolean dark = isDarkMode();
             int dotCol, textCol, bgCol, strokeCol;
             boolean active = false;
             if (CastService.STATE_LIVE.equals(state)) {
                 dotCol = Color.parseColor("#10B981");
-                textCol = Color.parseColor("#065F46");
-                bgCol = Color.parseColor("#ECFDF5");
-                strokeCol = Color.parseColor("#6EE7B7");
+                textCol = cGreenText();
+                bgCol = cGreenBg();
+                strokeCol = cGreenBorder();
                 active = true;
             } else if (CastService.STATE_CONNECTING.equals(state) || CastService.STATE_LOCKED.equals(state)) {
                 dotCol = Color.parseColor("#F59E0B");
-                textCol = Color.parseColor("#92400E");
-                bgCol = Color.parseColor("#FFFBEB");
-                strokeCol = Color.parseColor("#FCD34D");
+                textCol = Color.parseColor(dark ? "#FCD34D" : "#92400E");
+                bgCol = Color.parseColor(dark ? "#2E2109" : "#FFFBEB");
+                strokeCol = Color.parseColor(dark ? "#78350F" : "#FCD34D");
                 active = true;
             } else {
                 dotCol = Color.parseColor("#EF4444");
-                textCol = Color.parseColor("#475569");
-                bgCol = Color.WHITE;
-                strokeCol = Color.parseColor("#DFE6F2");
+                textCol = cTextMuted();
+                bgCol = cCard();
+                strokeCol = cBorder();
             }
             statusDot.setBackground(pill(dotCol, 0, 0, 99));
             txtStatus.setTextColor(textCol);

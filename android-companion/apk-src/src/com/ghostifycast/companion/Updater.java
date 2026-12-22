@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -115,19 +116,32 @@ public final class Updater {
         }
     }
 
+    private static boolean isDark(Activity activity) {
+        int mode = activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return mode == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private static AlertDialog.Builder dialogBuilder(Activity activity) {
+        int theme = isDark(activity)
+                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        return new AlertDialog.Builder(activity, theme);
+    }
+
     private static ScrollView makeNotesBox(Activity activity, String notes, int maxHeightDp) {
+        boolean dark = isDark(activity);
         ScrollView sv = new ScrollView(activity);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#F1F5FB"));
+        bg.setColor(Color.parseColor(dark ? "#1E293B" : "#F1F5FB"));
         bg.setCornerRadius(dp(activity, 12));
-        bg.setStroke(dp(activity, 1), Color.parseColor("#DFE6F2"));
+        bg.setStroke(dp(activity, 1), Color.parseColor(dark ? "#334155" : "#DFE6F2"));
         sv.setBackground(bg);
 
         TextView tv = new TextView(activity);
         tv.setText(notes == null || notes.trim().isEmpty() ? "Performance & stability improvements." : notes.trim());
         tv.setTextSize(12.5f);
         tv.setLineSpacing(dp(activity, 2), 1.05f);
-        tv.setTextColor(Color.parseColor("#334155"));
+        tv.setTextColor(Color.parseColor(dark ? "#E2E8F0" : "#334155"));
         tv.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10));
         sv.addView(tv);
 
@@ -154,18 +168,19 @@ public final class Updater {
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(dp(activity, 20), dp(activity, 10), dp(activity, 20), dp(activity, 6));
 
+        boolean dark = isDark(activity);
         TextView meta = new TextView(activity);
         meta.setText("Installed: v" + localName + "  →  New: v" + remoteName + sizeTxt);
         meta.setTextSize(13f);
         meta.setTypeface(null, Typeface.BOLD);
-        meta.setTextColor(Color.parseColor("#2563EB"));
+        meta.setTextColor(Color.parseColor(dark ? "#60A5FA" : "#2563EB"));
         container.addView(meta);
 
         TextView label = new TextView(activity);
         label.setText("What's New");
         label.setTextSize(12f);
         label.setTypeface(null, Typeface.BOLD);
-        label.setTextColor(Color.parseColor("#475569"));
+        label.setTextColor(Color.parseColor(dark ? "#94A3B8" : "#475569"));
         LinearLayout.LayoutParams lblLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lblLp.topMargin = dp(activity, 12);
@@ -173,7 +188,7 @@ public final class Updater {
 
         container.addView(makeNotesBox(activity, notes, 120));
 
-        new AlertDialog.Builder(activity)
+        dialogBuilder(activity)
                 .setTitle("Update v" + remoteName + " Ready")
                 .setView(container)
                 .setNegativeButton("Later", null)
@@ -287,11 +302,12 @@ public final class Updater {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(activity, 20), dp(activity, 12), dp(activity, 20), dp(activity, 8));
 
+        boolean dark = isDark(activity);
         TextView pctTxt = new TextView(activity);
         pctTxt.setText("Starting download…");
         pctTxt.setTextSize(13f);
         pctTxt.setTypeface(null, Typeface.BOLD);
-        pctTxt.setTextColor(Color.parseColor("#0F172A"));
+        pctTxt.setTextColor(Color.parseColor(dark ? "#F1F5F9" : "#0F172A"));
         box.addView(pctTxt);
 
         ProgressBar bar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
@@ -307,7 +323,7 @@ public final class Updater {
         notesLabel.setText("Changelog");
         notesLabel.setTextSize(12f);
         notesLabel.setTypeface(null, Typeface.BOLD);
-        notesLabel.setTextColor(Color.parseColor("#475569"));
+        notesLabel.setTextColor(Color.parseColor(dark ? "#94A3B8" : "#475569"));
         LinearLayout.LayoutParams nlLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         nlLp.topMargin = dp(activity, 12);
@@ -315,7 +331,7 @@ public final class Updater {
 
         box.addView(makeNotesBox(activity, notes, 95));
 
-        final AlertDialog dlg = new AlertDialog.Builder(activity)
+        final AlertDialog dlg = dialogBuilder(activity)
                 .setTitle("Downloading v" + versionName + "…")
                 .setView(box)
                 .setCancelable(false)

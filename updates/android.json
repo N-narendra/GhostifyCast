@@ -1,7 +1,7 @@
 {
-  "versionCode": 24,
-  "versionName": "1.3.5",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.5-debug.apk",
-  "size": 168899,
-  "notes": "Added one-tap 'Screen Timeout (Display Settings)' button on the home screen (zero extra permissions, Play-Protect safe)."
+  "versionCode": 25,
+  "versionName": "1.3.6",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.6-debug.apk",
+  "size": 172995,
+  "notes": "• System-Based Dark Mode: Automatically follows Android Dark/Light theme across the home screen, status & navigation bars, Audio Mixer, Update dialog, and Terms & Privacy.\n• Tablet & Foldable Support: Removed forced portrait lock, enabled full rotation, split-screen resizing, and a responsive two-column landscape tablet layout."
 }

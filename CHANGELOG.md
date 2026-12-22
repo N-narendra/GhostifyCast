@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [Android 1.3.6] — 2026-12-22
+### Added
+- **System-Based Dark Mode:** Automatically matches Android's system Light/Dark theme across the home screen, status/navigation bars, live status pill, **Audio Mixer**, **Wi-Fi IP**, **Terms & Privacy**, **Update Ready**, and **Download Progress** dialogs. Updates live when toggling system Dark Mode.
+- **Tablet & Foldable Support:** Removed forced portrait orientation lock, added `<supports-screens>` and `android:resizeableActivity="true"` for split-screen/freeform windows, and added a responsive max-width container with a two-column landscape layout on tablets (`screenWidthDp >= 720`).
+
 ## [Android 1.3.5] — 2026-12-19
 ### Added
 - **Screen Timeout Shortcut:** Added a one-tap **Screen Timeout (Display Settings)** button on the Android companion home screen to open Display Settings directly — zero extra permissions, fully Play-Protect safe.
