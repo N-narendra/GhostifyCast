@@ -903,12 +903,20 @@ async fn handle_ws(sock: WebSocket, st: Arc<AppState>) {
     let send_task = tokio::spawn(async move {
         loop {
             tokio::select! {
-                Ok(txt) = rx_text.recv() => {
-                    if sender.send(Message::Text(txt)).await.is_err() { break; }
-                }
-                Ok(bin) = rx_bin.recv() => {
-                    if sender.send(Message::Binary(bin.to_vec())).await.is_err() { break; }
-                }
+                res = rx_text.recv() => match res {
+                    Ok(txt) => {
+                        if sender.send(Message::Text(txt)).await.is_err() { break; }
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(_) => break,
+                },
+                res = rx_bin.recv() => match res {
+                    Ok(bin) => {
+                        if sender.send(Message::Binary(bin.to_vec())).await.is_err() { break; }
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(_) => break,
+                },
             }
         }
     });
@@ -2331,7 +2339,7 @@ async fn main() {
     apply_windows_stay_awake(sa);
 
     let (ws_text_tx, _) = broadcast::channel::<String>(128);
-    let (ws_bin_tx, _) = broadcast::channel::<Bytes>(256);
+    let (ws_bin_tx, _) = broadcast::channel::<Bytes>(512);
 
     let state = Arc::new(AppState {
         base_dir: base_dir.clone(),

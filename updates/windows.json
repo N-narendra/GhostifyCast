@@ -1,6 +1,6 @@
 {
-  "version": "1.6.1",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.1.exe",
+  "version": "1.6.2",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.2.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Set 1920×1080 (Full HD) as the default resolution for both screen mirroring (USB & Wi-Fi) and Virtual Camera output."
+  "notes": "Fixed FPS skipping/stuttering at 1920x1080 60 FPS: enabled multi-threaded H.264 decoding in Virtual Camera (-threads 4 -thread_type frame+slice), moved FFmpeg pipe writes onto a non-blocking writer thread so Virtual Cam never stalls mirroring, removed the 8.3 MB frame clone every 0.5s, tightened SHM mutex timeout to 8ms, and doubled WebSocket video buffer to 512 with clean Lagged recovery."
 }

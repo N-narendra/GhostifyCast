@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.1.exe"><strong>⬇ Download Windows Installer (Setup v1.6.1)</strong></a>
+  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.2.exe"><strong>⬇ Download Windows Installer (Setup v1.6.2)</strong></a>
   &nbsp;&nbsp;•&nbsp;&nbsp;
   <a href="https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.6-debug.apk"><strong>⬇ Download Android APK (v1.3.6)</strong></a>
 </p>
@@ -50,7 +50,7 @@
 ## Quick Start
 
 ### Windows (Recommended)
-1. Download & run **[GhostifyCast-Setup-v1.6.1.exe](https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.1.exe)** (`~17.6 MB`).
+1. Download & run **[GhostifyCast-Setup-v1.6.2.exe](https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.2.exe)** (`~17.6 MB`).
 2. Accept the **Terms of Use & Privacy Policy**, review **Open-Source Notices**, and finish setup (creates a Desktop icon automatically).
 3. Launch **GhostifyCast** — the built-in Setup Wizard checks **FFmpeg**, **Virtual Camera**, and **USB Drivers**, and offers 1-click setup for each.
 
@@ -67,13 +67,13 @@ cargo build --release
 
 ## Project Structure
 ```text
-├── GhostifyCast-Rust/        # Native Rust Windows backend & launcher (v1.6.1)
+├── GhostifyCast-Rust/        # Native Rust Windows backend & launcher (v1.6.2)
 ├── GhostifyCast/ui/          # Clean HTML / CSS / JS studio interface
 ├── GhostifyCast/tools/       # Bundled wdi-simple.exe, Zadig 2.9, scrcpy v5.1 & UnityCapture Virtual Cam
 ├── android-companion/        # Zero-dependency Android APK source (v1.3.6)
 ├── updates/                  # Live GitHub auto-update manifests (windows.json, android.json)
 ├── docs/                     # Screenshots, Terms & Privacy, Open-Source Notices
-├── releases/                 # GhostifyCast-Setup-v1.6.1.exe & portable EXE
+├── releases/                 # GhostifyCast-Setup-v1.6.2.exe & portable EXE
 ├── GhostifyCast-Setup.iss    # Inno Setup 6 Windows installer script
 └── GhostifyCast-v1.3.6-debug.apk
 ```

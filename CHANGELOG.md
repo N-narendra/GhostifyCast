@@ -2,6 +2,15 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.2] — 2026-12-23
+### Fixed
+- **FPS Skipping / Stuttering (Both Virtual Cam & Mirroring at 1080p60):**
+  - Switched Virtual Cam FFmpeg decoder from `-thread_type slice` (often single-threaded on Android hardware H.264) to **`-threads 4 -thread_type frame+slice`**.
+  - Added a dedicated **non-blocking writer thread** (`ghostify-vcam-writer`) for Virtual Cam `stdin` so FFmpeg backpressure never stalls the mirroring stream or recorder.
+  - Removed the synchronous **`8.3 MB` `buf.clone()`** every 30 frames inside the real-time FFmpeg reader loop (freezes lazily on pause instead).
+  - Tightened UnityCapture mutex timeout (`20ms → 8ms`).
+  - Doubled `ws_bin_tx` broadcast buffer (`256 → 512`) and handled `RecvError::Lagged` cleanly in WebSocket sender loop.
+
 ## [1.6.1] — 2026-12-23
 ### Changed
 - **Default Resolution 1920×1080:** Set **1920×1080 (Full HD)** as the default across **USB / Wi-Fi / ADB screen mirroring**, **Virtual Camera output**, and **recording fallback**.

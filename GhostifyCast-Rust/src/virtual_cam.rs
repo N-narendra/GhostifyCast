@@ -352,8 +352,8 @@ mod win_shm {
                 return;
             }
             unsafe {
-                // Short 20ms mutex timeout so a slow receiver never stalls the decoder pipe
-                if WaitForSingleObject(self.mutex, 20) != 0 {
+                // Short 8ms mutex timeout so a slow receiver never stalls the 60 FPS reader loop
+                if WaitForSingleObject(self.mutex, 8) != 0 {
                     return;
                 }
                 let hdr = SharedMemHeader {
@@ -389,7 +389,7 @@ mod win_shm {
 
 struct DecoderPipe {
     child: Child,
-    stdin: std::process::ChildStdin,
+    tx: std::sync::mpsc::SyncSender<Vec<u8>>,
     width: u32,
     height: u32,
 }
@@ -551,8 +551,10 @@ impl VirtualCam {
                 "16384",
                 "-analyzeduration",
                 "50000",
+                "-threads",
+                "4",
                 "-thread_type",
-                "slice",
+                "frame+slice",
                 "-i",
                 "pipe:0",
                 "-vf",
@@ -571,61 +573,78 @@ impl VirtualCam {
             .spawn()
             .map_err(|e| format!("ffmpeg spawn failed: {e}"))?;
 
-        let stdin = child.stdin.take().ok_or("ffmpeg stdin missing")?;
+        let mut stdin = child.stdin.take().ok_or("ffmpeg stdin missing")?;
         let mut stdout = child.stdout.take().ok_or("ffmpeg stdout missing")?;
         let w = cfg.width;
         let h = cfg.height;
         let frame_bytes = (w * h * 4) as usize;
         let me = Arc::clone(self);
 
-        std::thread::spawn(move || {
-            let mut buf = vec![0u8; frame_bytes];
-            let mut win_start = Instant::now();
-            let mut win_frames = 0u64;
-            while me.is_running() {
-                if stdout.read_exact(&mut buf).is_err() {
-                    break;
-                }
-                let paused = me.config.lock().unwrap().paused;
-                #[cfg(windows)]
-                {
-                    if let Some(ref mut s) = *me.shm.lock().unwrap() {
-                        if paused {
-                            let guard = me.frozen_frame.lock().unwrap();
-                            let src = guard.as_deref().unwrap_or(&buf);
-                            s.send_rgba(w, h, src);
-                        } else {
-                            // Zero-copy direct send into UnityCapture shared memory!
-                            s.send_rgba(w, h, &buf);
-                        }
+        // Non-blocking writer thread so FFmpeg backpressure never stalls mirroring
+        let (tx, rx) = std::sync::mpsc::sync_channel::<Vec<u8>>(60);
+        let me_w = Arc::clone(self);
+        std::thread::Builder::new()
+            .name("ghostify-vcam-writer".to_string())
+            .spawn(move || {
+                while let Ok(pkt) = rx.recv() {
+                    if stdin.write_all(&pkt).is_err() || stdin.flush().is_err() {
+                        me_w.need_restart.store(true, Ordering::Relaxed);
+                        break;
                     }
                 }
-                if !paused && me.frames_sent.load(Ordering::Relaxed) % 30 == 0 {
-                    *me.latest_frame.lock().unwrap() = Some(buf.clone());
+            })
+            .ok();
+
+        std::thread::Builder::new()
+            .name("ghostify-vcam-reader".to_string())
+            .spawn(move || {
+                let mut buf = vec![0u8; frame_bytes];
+                let mut win_start = Instant::now();
+                let mut win_frames = 0u64;
+                while me.is_running() {
+                    if stdout.read_exact(&mut buf).is_err() {
+                        break;
+                    }
+                    let paused = me.config.lock().unwrap().paused;
+                    #[cfg(windows)]
+                    {
+                        if let Some(ref mut s) = *me.shm.lock().unwrap() {
+                            if paused {
+                                let guard = me.frozen_frame.lock().unwrap();
+                                let src = guard.as_deref().unwrap_or(&buf);
+                                s.send_rgba(w, h, src);
+                            } else {
+                                // Zero-copy direct send into UnityCapture shared memory!
+                                s.send_rgba(w, h, &buf);
+                            }
+                        }
+                    }
+                    // Capture freeze frame lazily only when paused and not yet stored
+                    if paused && me.frozen_frame.lock().unwrap().is_none() {
+                        *me.frozen_frame.lock().unwrap() = Some(buf.clone());
+                    }
+                    me.frames_sent.fetch_add(1, Ordering::Relaxed);
+                    win_frames += 1;
+                    let elapsed = win_start.elapsed().as_secs_f64();
+                    if elapsed >= 0.8 {
+                        *me.send_fps.lock().unwrap() = win_frames as f64 / elapsed;
+                        win_frames = 0;
+                        win_start = Instant::now();
+                    }
                 }
-                me.frames_sent.fetch_add(1, Ordering::Relaxed);
-                win_frames += 1;
-                let elapsed = win_start.elapsed().as_secs_f64();
-                if elapsed >= 0.8 {
-                    *me.send_fps.lock().unwrap() = win_frames as f64 / elapsed;
-                    win_frames = 0;
-                    win_start = Instant::now();
-                }
-            }
-            let _ = Duration::from_millis(1);
-        });
+                let _ = Duration::from_millis(1);
+            })
+            .ok();
 
         *self.decoder.lock().unwrap() = Some(DecoderPipe {
             child,
-            stdin,
+            tx: tx.clone(),
             width: w,
             height: h,
         });
         // Seed cached keyframe immediately so picture appears right away
         if let Some(kf) = self.cached_key.lock().unwrap().clone() {
-            if let Some(ref mut d) = *self.decoder.lock().unwrap() {
-                let _ = d.stdin.write_all(&kf);
-            }
+            let _ = tx.try_send(kf);
         }
         Ok(())
     }
@@ -666,8 +685,9 @@ impl VirtualCam {
             seeded = is_key;
         }
         if !seeded {
-            if let Some(ref mut d) = *self.decoder.lock().unwrap() {
-                if d.stdin.write_all(chunk).is_err() || d.stdin.flush().is_err() {
+            if let Some(ref d) = *self.decoder.lock().unwrap() {
+                // Non-blocking enqueue so Virtual Cam never stalls mirroring preview
+                if let Err(std::sync::mpsc::TrySendError::Disconnected(_)) = d.tx.try_send(chunk.to_vec()) {
                     self.need_restart.store(true, Ordering::Relaxed);
                 }
             }
