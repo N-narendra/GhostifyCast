@@ -15,6 +15,9 @@
   let selfTestActive = false;
   let audioVolume = Math.max(0, Math.min(100, Number(localStorage.getItem("gc_audio_vol") ?? 100)));
   let audioMuted = localStorage.getItem("gc_audio_muted") === "1";
+  let audioDeafened = localStorage.getItem("gc_audio_deafen") === "1";
+  let deafenSinkId = localStorage.getItem("gc_deafen_sink") || "";
+  let audioOutputs = [];
   let pendingFrame = null;
   let rafScheduled = false;
   let snapshotWaiter = null;
@@ -232,6 +235,104 @@
     applyAudioGain();
     toast(audioMuted ? "Phone audio muted" : `Phone audio ${audioVolume}%`);
   }
+  function isVirtualSinkLabel(label) {
+    return /vb-audio|cable input|voicemeeter|virtual audio|blackhole|scream/i.test(String(label || ""));
+  }
+  async function applyAudioSink() {
+    if (!audioCtx || typeof audioCtx.setSinkId !== "function") return;
+    const targetSink = audioDeafened && deafenSinkId ? deafenSinkId : "";
+    try {
+      await audioCtx.setSinkId(targetSink);
+    } catch (_) {
+      // Device removed or unsupported — keep default safely
+    }
+  }
+  function renderDeafenUI() {
+    const btnDef = $("btnDeafen");
+    const vDef = $("btnVcamDeafen");
+    const active = audioDeafened;
+    if (btnDef) btnDef.classList.toggle("active", active);
+    if ($("deafenLabel")) $("deafenLabel").textContent = active ? "Deafened" : "Deafen";
+    if ($("deafenIcon")) {
+      $("deafenIcon").innerHTML = active
+        ? `<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/><line x1="2" y1="2" x2="22" y2="22"/>`
+        : `<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>`;
+    }
+    if (vDef) {
+      vDef.textContent = active ? "Deafen: ON (OBS)" : "Deafen (OBS)";
+      vDef.classList.toggle("active", active);
+    }
+    const hint = $("deafenStatusHint");
+    if (hint) {
+      const sel = audioOutputs.find((d) => d.deviceId === deafenSinkId);
+      if (active && sel) {
+        hint.innerHTML = `<strong style="color:#4ade80">Deafen ON:</strong> Speakers silent — full ${audioVolume}% audio routed to <strong>${sel.label || "selected device"}</strong> for OBS.`;
+      } else if (active) {
+        hint.innerHTML = `<strong style="color:#fbbf24">No virtual cable selected:</strong> Windows can't hide audio from speakers &amp; OBS on the same output. Install free <strong>VB-Cable</strong> and pick <em>CABLE Input</em> above.`;
+      } else {
+        hint.innerHTML = `Pick a virtual cable (e.g. free <strong>VB-Cable</strong> / <em>CABLE Input</em>) for silent OBS background audio capture.`;
+      }
+    }
+  }
+  async function refreshAudioOutputs() {
+    const sel = $("audioOutputSelect");
+    if (!sel || !navigator.mediaDevices?.enumerateDevices) return;
+    try {
+      const all = await navigator.mediaDevices.enumerateDevices();
+      audioOutputs = all.filter((d) => d.kind === "audiooutput");
+      const opts = [`<option value="">Default Speakers / Headphones</option>`];
+      let autoCable = "";
+      for (const d of audioOutputs) {
+        if (!d.deviceId || d.deviceId === "default" || d.deviceId === "communications") continue;
+        const lbl = d.label || `Audio Output (${d.deviceId.slice(0, 6)})`;
+        if (!autoCable && isVirtualSinkLabel(lbl)) autoCable = d.deviceId;
+        const isSel = d.deviceId === deafenSinkId ? " selected" : "";
+        opts.push(`<option value="${d.deviceId}"${isSel}>${lbl}</option>`);
+      }
+      if (!deafenSinkId && autoCable) {
+        deafenSinkId = autoCable;
+        localStorage.setItem("gc_deafen_sink", deafenSinkId);
+      }
+      sel.innerHTML = opts.join("");
+      if (deafenSinkId) sel.value = deafenSinkId;
+    } catch (_) {}
+    renderDeafenUI();
+  }
+  function toggleDeafen() {
+    audioDeafened = !audioDeafened;
+    if (audioDeafened && audioMuted) {
+      // Deafen keeps full audio flowing for OBS (never zeroed like Mute!)
+      audioMuted = false;
+      localStorage.setItem("gc_audio_muted", "0");
+    }
+    localStorage.setItem("gc_audio_deafen", audioDeafened ? "1" : "0");
+    applyAudioGain();
+    applyAudioSink();
+    renderDeafenUI();
+    if (audioDeafened) {
+      const sel = audioOutputs.find((d) => d.deviceId === deafenSinkId);
+      if (sel) {
+        toast(`Deafened — audio routed to ${sel.label || "OBS device"}`);
+      } else {
+        switchView("vcam");
+        toast("Pick a virtual cable (VB-Cable) under OBS Audio Output for silent capture.");
+      }
+    } else {
+      toast("Deafen OFF — audio back on default speakers");
+    }
+  }
+  $("btnDeafen")?.addEventListener("click", toggleDeafen);
+  $("btnVcamDeafen")?.addEventListener("click", toggleDeafen);
+  $("btnRefreshAudioOutputs")?.addEventListener("click", refreshAudioOutputs);
+  $("audioOutputSelect")?.addEventListener("change", (e) => {
+    deafenSinkId = e.target.value || "";
+    localStorage.setItem("gc_deafen_sink", deafenSinkId);
+    applyAudioSink();
+    renderDeafenUI();
+    if (audioDeafened) toast("OBS audio output updated");
+  });
+  refreshAudioOutputs();
+
   $("btnMute").addEventListener("click", toggleAudioMute);
   $("btnVcamMute")?.addEventListener("click", toggleAudioMute);
   $("audioVolSlider")?.addEventListener("input", (e) => setAudioVolume(e.target.value));
@@ -1495,6 +1596,7 @@
       audioGain.gain.value = audioMuted ? 0 : (audioVolume / 100);
       audioGain.connect(audioCtx.destination);
       nextAudioTime = audioCtx.currentTime + 0.1;
+      applyAudioSink();
     }
     if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
     if (audioMuted) return;

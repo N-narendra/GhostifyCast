@@ -1,6 +1,6 @@
 {
-  "version": "1.6.2",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.2.exe",
+  "version": "1.6.3",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.3.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Fixed FPS skipping/stuttering at 1920x1080 60 FPS: enabled multi-threaded H.264 decoding in Virtual Camera (-threads 4 -thread_type frame+slice), moved FFmpeg pipe writes onto a non-blocking writer thread so Virtual Cam never stalls mirroring, removed the 8.3 MB frame clone every 0.5s, tightened SHM mutex timeout to 8ms, and doubled WebSocket video buffer to 512 with clean Lagged recovery."
+  "notes": "Added Deafen (OBS Background Audio) toggle & Audio Output Device selector (via Web Audio setSinkId). Route full-volume phone audio to a virtual cable (e.g. VB-Cable / CABLE Input) so your speakers stay silent while OBS captures clean audio!"
 }

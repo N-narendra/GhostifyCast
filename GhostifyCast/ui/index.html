@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.6.1" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.6.3" />
 </head>
 <body>
   <div class="app-shell">
@@ -121,6 +121,10 @@
           </button>
           <input type="range" id="audioVolSlider" class="vol-slider" min="0" max="100" value="100" aria-label="Audio volume" />
           <span class="vol-pct" id="audioVolLabel">100%</span>
+          <button class="tool-pill icon-compact" id="btnDeafen" title="Deafen speakers — keep full audio routed to your OBS / Virtual Cable device">
+            <svg viewBox="0 0 24 24" id="deafenIcon"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>
+            <span id="deafenLabel">Deafen</span>
+          </button>
         </div>
         <button class="tool-pill icon-compact active" id="btnStayAwake" title="Keep PC & Phone screen awake (no lock disconnect)">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
@@ -354,8 +358,19 @@
             </div>
             <div class="vcam-audio-row mt-sm">
               <button class="card-btn" id="btnVcamMute" title="Mute / Unmute phone audio">Mute Audio</button>
+              <button class="card-btn" id="btnVcamDeafen" title="Silence speakers while keeping full audio for OBS via virtual cable">Deafen (OBS)</button>
               <input type="range" id="vcamVolSlider" class="vol-slider wide" min="0" max="100" value="100" aria-label="Virtual camera audio volume" />
               <span class="vol-pct" id="vcamVolLabel">100%</span>
+            </div>
+            <div class="form-row mt-sm" style="margin-top:10px">
+              <label>OBS / Deafen Output Device <small style="color:var(--text-muted)">(routes audio off speakers so OBS captures it silently)</small></label>
+              <div style="display:flex;gap:8px;align-items:center">
+                <select id="audioOutputSelect" style="flex:1">
+                  <option value="">Default Speakers / Headphones</option>
+                </select>
+                <button class="card-btn" id="btnRefreshAudioOutputs" type="button" style="flex-shrink:0">Refresh</button>
+              </div>
+              <p class="meta-line" id="deafenStatusHint" style="margin:6px 0 0;font-size:11.5px">Pick a virtual cable (e.g. free <strong>VB-Cable</strong> / <em>CABLE Input</em>) for silent OBS background audio capture.</p>
             </div>
           </div>
         </section>
@@ -1089,6 +1104,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.6.1"></script>
+  <script src="/ui/app.js?v=1.6.3"></script>
 </body>
 </html>
