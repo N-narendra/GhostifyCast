@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.6.0" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.6.1" />
 </head>
 <body>
   <div class="app-shell">
@@ -237,7 +237,7 @@
                 <label>Resolution</label>
                 <select id="vcamResolution">
                   <option value="1280x720">1280 × 720 (HD)</option>
-                  <option value="1920x1080">1920 × 1080 (Full HD)</option>
+                  <option value="1920x1080" selected>1920 × 1080 (Full HD)</option>
                   <option value="720x1280">720 × 1280 (Portrait)</option>
                   <option value="1080x1920">1080 × 1920 (Portrait HD)</option>
                 </select>
@@ -509,7 +509,7 @@
                 <select id="setResolution">
                   <option value="1080">720p Fast (1072px)</option>
                   <option value="1600">Balanced HD (1600px · Cool)</option>
-                  <option value="1920">High HD (1920px)</option>
+                  <option value="1920" selected>Full HD 1920 × 1080 (Default)</option>
                   <option value="2560">Native Max (2400px)</option>
                 </select>
               </div>
@@ -1089,6 +1089,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.6.0"></script>
+  <script src="/ui/app.js?v=1.6.1"></script>
 </body>
 </html>

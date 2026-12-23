@@ -606,7 +606,7 @@ impl Recorder {
         // Uses detected GPU hardware encoder (NVENC / AMF / QSV) with automatic libx264 fallback.
         let hw_enc = self.active_encoder();
         let mut used_enc = hw_enc;
-        let (target_w, target_h) = probe_video_size(&seg_infos[0].0).unwrap_or((1280, 720));
+        let (target_w, target_h) = probe_video_size(&seg_infos[0].0).unwrap_or((1920, 1080));
         let target_w = (target_w / 2) * 2;
         let target_h = (target_h / 2) * 2;
         let mut norm_mp4s: Vec<PathBuf> = Vec::new();

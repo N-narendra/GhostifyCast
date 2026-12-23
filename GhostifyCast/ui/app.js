@@ -607,7 +607,7 @@
     $("vcamGuideName").textContent = `“${camName}”`;
     $("btnVcamToggle").title = `Virtual Camera: ${camName}`;
     $("vcamNameNotice").style.display = v.ghostify_cam_installed ? "none" : "block";
-    $("vcamStatSource").textContent = `${v.source_size || "—"} → ${c.width || 1280}×${c.height || 720}`;
+    $("vcamStatSource").textContent = `${v.source_size || "—"} → ${c.width || 1920}×${c.height || 1080}`;
     $("vcamStatFps").textContent = running ? `${v.send_fps ?? 0} fps · ${v.frames_sent ?? 0}` : `0 fps · ${v.frames_sent ?? 0}`;
     if (c.width && c.height) {
       const val = `${c.width}x${c.height}`;
@@ -660,8 +660,8 @@
     }
     const [w, h] = $("vcamResolution").value.split("x").map(Number);
     const payload = {
-      width: w || 1280,
-      height: h || 720,
+      width: w || 1920,
+      height: h || 1080,
       fps: Number($("vcamFps").value) || 30,
       fit: $("vcamFit").value || "fit",
       backend: $("vcamBackend").value || "auto",
@@ -751,7 +751,7 @@
     renderState(appState.state);
     if (appState.vcam) renderVcam(appState.vcam);
     applyTheme(appState.settings.theme || "light");
-    $("setResolution").value = String(appState.settings.resolution ?? 1280);
+    $("setResolution").value = String(appState.settings.resolution ?? 1920);
     $("setFps").value = String(appState.settings.fps ?? 60);
     const savedBr = Number(appState.settings.bitrate_mbps ?? 20);
     $("setBitrate").value = savedBr >= 40 ? "50" : savedBr >= 25 ? "30" : "20";

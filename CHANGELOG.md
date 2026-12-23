@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.1] — 2026-12-23
+### Changed
+- **Default Resolution 1920×1080:** Set **1920×1080 (Full HD)** as the default across **USB / Wi-Fi / ADB screen mirroring**, **Virtual Camera output**, and **recording fallback**.
+
 ## [1.6.0] — 2026-12-22
 ### Added
 - **Native 1-Click WinUSB Driver Installer (`tools\wdi-simple.exe`):** Compiled directly from official open-source `pbatard/libwdi` v1.5.1 (611 KB, x64 MSVC). New `POST /api/drivers/auto-install` route installs **WinUSB** for the exact detected `VID:PID` (`04E8:6860`, `18D1:4EE1`, etc.) with one click — zero Zadig menus or dropdowns!

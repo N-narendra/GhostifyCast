@@ -637,7 +637,7 @@ fn read_app_ram_mb() -> f64 {
 fn default_settings() -> Value {
     json!({
         "theme": "light",
-        "resolution": 1600,
+        "resolution": 1920,
         "fps": 60,
         "bitrate_mbps": 20,
         "enable_audio": true,
@@ -985,7 +985,7 @@ async fn api_state(State(st): State<Arc<AppState>>) -> Json<Value> {
             "frames_sent": 0,
             "source_size": "—",
             "config": {
-                "width": 1280, "height": 720, "fps": 30, "backend": "auto",
+                "width": 1920, "height": 1080, "fps": 30, "backend": "auto",
                 "fit": "fit", "aspect": "auto", "bg_mode": "black", "zoom": 100,
                 "crop_top": 0, "crop_bottom": 0, "crop_left": 0, "crop_right": 0,
                 "mirror_h": false, "flip_v": false, "rotation": 0, "paused": false,
@@ -1006,7 +1006,7 @@ async fn api_settings(State(st): State<Arc<AppState>>, Json(body): Json<Value>) 
         }
     }
     let sa = settings.get("stay_awake").and_then(|v| v.as_bool()).unwrap_or(true);
-    let res = settings.get("resolution").and_then(|v| v.as_i64()).unwrap_or(1600) as i32;
+    let res = settings.get("resolution").and_then(|v| v.as_i64()).unwrap_or(1920) as i32;
     let fps = settings.get("fps").and_then(|v| v.as_i64()).unwrap_or(60) as i32;
     let br = settings.get("bitrate_mbps").and_then(|v| v.as_i64()).unwrap_or(10) as i32 * 1_000_000;
     let aud = settings.get("enable_audio").and_then(|v| v.as_bool()).unwrap_or(true);
@@ -1056,7 +1056,7 @@ async fn api_aoa_start(State(st): State<Arc<AppState>>) -> Json<Value> {
     let (res, fps, br, aud, sa, generic) = {
         let s = st.settings.lock().await;
         (
-            s.get("resolution").and_then(|v| v.as_i64()).unwrap_or(1600) as i32,
+            s.get("resolution").and_then(|v| v.as_i64()).unwrap_or(1920) as i32,
             s.get("fps").and_then(|v| v.as_i64()).unwrap_or(60) as i32,
             s.get("bitrate_mbps").and_then(|v| v.as_i64()).unwrap_or(10) as i32 * 1_000_000,
             s.get("enable_audio").and_then(|v| v.as_bool()).unwrap_or(true),
@@ -1067,7 +1067,7 @@ async fn api_aoa_start(State(st): State<Arc<AppState>>) -> Json<Value> {
     let st_cb = st.clone();
     let mut aoa = st.aoa.lock().await;
     aoa.set_stay_awake(sa);
-    aoa.start(res, 720, 320, fps, br, aud, generic, move |evt| {
+    aoa.start(res, 1080, 320, fps, br, aud, generic, move |evt| {
         st_cb.handle_event(evt, "aoa");
     });
     Json(json!({ "ok": true }))
@@ -2320,8 +2320,8 @@ async fn main() {
 
     let sa = settings.get("stay_awake").and_then(|v| v.as_bool()).unwrap_or(true);
     let wifi_cfg = Arc::new(Mutex::new(WifiConfig {
-        width: settings.get("resolution").and_then(|v| v.as_i64()).unwrap_or(1600) as i32,
-        height: 720,
+        width: settings.get("resolution").and_then(|v| v.as_i64()).unwrap_or(1920) as i32,
+        height: 1080,
         dpi: 320,
         fps: settings.get("fps").and_then(|v| v.as_i64()).unwrap_or(60) as i32,
         bitrate: settings.get("bitrate_mbps").and_then(|v| v.as_i64()).unwrap_or(10) as i32 * 1_000_000,

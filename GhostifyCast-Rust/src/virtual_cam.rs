@@ -44,8 +44,8 @@ pub struct VCamConfig {
 impl Default for VCamConfig {
     fn default() -> Self {
         Self {
-            width: 1280,
-            height: 720,
+            width: 1920,
+            height: 1080,
             fps: 30,
             backend: "auto".to_string(),
             fit: "fit".to_string(),
