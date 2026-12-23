@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.5] — 2026-12-23
+### Improved
+- **Sharp Clean iOS / macOS UI Polish:** Refined `styles.css` with authentic iOS light (`#F2F2F7` / `#007AFF`) and OLED dark (`#000000` / `#0A84FF`) tokens, `saturate(180%) blur(24px)` frosted glass, crisp `0.5px` hairline borders, clean SF-style segmented controls, flat specular primary pills, `tabular-nums` telemetry, subtle press-scale feedback, and slim rounded scrollbars.
+
 ## [1.6.4] — 2026-12-23
 ### Improved
 - **Native Windows Main Speaker Deafen (`IAudioEndpointVolume::SetMute`):** Clicking **`Deafen`** now mutes your **main Windows speakers** directly via zero-dependency Core Audio COM (`GET/POST /api/audio/deafen`) — no virtual cable needed for **OBS `Application Audio Capture`**. Automatically unmutes your speakers when GhostifyCast closes so you're never left muted.

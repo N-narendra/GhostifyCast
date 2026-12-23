@@ -1,6 +1,6 @@
 {
-  "version": "1.6.4",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.4.exe",
+  "version": "1.6.5",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.5.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Upgraded Deafen to mute main Windows speakers natively via Core Audio (IAudioEndpointVolume::SetMute) — zero speaker echo with no virtual cable needed while OBS Application Audio Capture still gets full 100% audio! Automatically restores your speakers when GhostifyCast closes."
+  "notes": "Sharpened iOS / macOS-inspired UI polish: cleaner #F2F2F7 / OLED #000000 palette with iOS System Blue (#007AFF / #0A84FF), saturated frosted-glass vibrancy, crisp 0.5px hairline borders, tactile rounded segmented controls, flat specular primary pills, tabular numbers on telemetry, and sleek thin scrollbars."
 }
