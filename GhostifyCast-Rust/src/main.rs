@@ -146,6 +146,7 @@ struct AppState {
     ws_text_tx: broadcast::Sender<String>,
     ws_bin_tx: broadcast::Sender<Bytes>,
     ws_clients: std::sync::atomic::AtomicUsize,
+    deafened_by_app: std::sync::atomic::AtomicBool,
     headless: bool,
     pending_update: std::sync::Mutex<Option<Value>>,
     http_port: u16,
@@ -937,6 +938,9 @@ async fn handle_ws(sock: WebSocket, st: Arc<AppState>) {
         tokio::spawn(async move {
             tokio::time::sleep(Duration::from_secs(4)).await;
             if st_exit.ws_clients.load(std::sync::atomic::Ordering::SeqCst) == 0 {
+                if st_exit.deafened_by_app.swap(false, std::sync::atomic::Ordering::SeqCst) {
+                    let _ = set_system_speaker_mute(false);
+                }
                 let _ = st_exit.recorder.stop();
                 st_exit.vcam.stop();
                 st_exit.aoa.lock().await.stop();
@@ -1714,6 +1718,221 @@ struct AutoDriverReq {
     mi: Option<String>,
 }
 
+// ---- Native Windows Core Audio Main Speaker Mute (Deafen) ----
+#[cfg(windows)]
+mod win_audio {
+    use std::ffi::c_void;
+    use std::ptr;
+
+    #[repr(C)]
+    #[derive(Copy, Clone)]
+    struct Guid {
+        data1: u32,
+        data2: u16,
+        data3: u16,
+        data4: [u8; 8],
+    }
+
+    const CLSID_MM_DEVICE_ENUMERATOR: Guid = Guid {
+        data1: 0xBCDE0395,
+        data2: 0xE52F,
+        data3: 0x467C,
+        data4: [0x8E, 0x3D, 0xC4, 0x57, 0x92, 0x91, 0x69, 0x2E],
+    };
+    const IID_IMM_DEVICE_ENUMERATOR: Guid = Guid {
+        data1: 0xA95664D2,
+        data2: 0x9614,
+        data3: 0x4F35,
+        data4: [0xA7, 0x46, 0xDE, 0x8D, 0xB6, 0x36, 0x17, 0xE6],
+    };
+    const IID_IAUDIO_ENDPOINT_VOLUME: Guid = Guid {
+        data1: 0x5CDF2C82,
+        data2: 0x841E,
+        data3: 0x4546,
+        data4: [0x97, 0x22, 0x0C, 0xF7, 0x40, 0x78, 0x22, 0x9A],
+    };
+
+    const CLSCTX_ALL: u32 = 23;
+    const COINIT_MULTITHREADED: u32 = 0;
+
+    #[link(name = "ole32")]
+    extern "system" {
+        fn CoInitializeEx(pv_reserved: *mut c_void, dw_co_init: u32) -> i32;
+        fn CoUninitialize();
+        fn CoCreateInstance(
+            rclsid: *const Guid,
+            p_unk_outer: *mut c_void,
+            dw_cls_context: u32,
+            riid: *const Guid,
+            ppv: *mut *mut c_void,
+        ) -> i32;
+    }
+
+    unsafe fn release(obj: *mut c_void) {
+        if obj.is_null() {
+            return;
+        }
+        let vtbl = *(obj as *mut *const *const c_void);
+        let f: extern "system" fn(*mut c_void) -> u32 = std::mem::transmute(*vtbl.add(2));
+        let _ = f(obj);
+    }
+
+    fn with_endpoint_volume<T, F: FnOnce(*mut c_void) -> Result<T, String>>(func: F) -> Result<T, String> {
+        unsafe {
+            let hr_init = CoInitializeEx(ptr::null_mut(), COINIT_MULTITHREADED);
+            let need_uninit = hr_init == 0 || hr_init == 1; // S_OK or S_FALSE
+
+            let mut enumerator: *mut c_void = ptr::null_mut();
+            let hr = CoCreateInstance(
+                &CLSID_MM_DEVICE_ENUMERATOR,
+                ptr::null_mut(),
+                CLSCTX_ALL,
+                &IID_IMM_DEVICE_ENUMERATOR,
+                &mut enumerator,
+            );
+            if hr < 0 || enumerator.is_null() {
+                if need_uninit { CoUninitialize(); }
+                return Err(format!("CoCreateInstance(MMDeviceEnumerator) failed: 0x{hr:08X}"));
+            }
+
+            // IMMDeviceEnumerator::GetDefaultAudioEndpoint (slot 4): eRender=0, eConsole=0
+            let e_vtbl = *(enumerator as *mut *const *const c_void);
+            let get_default: extern "system" fn(*mut c_void, i32, i32, *mut *mut c_void) -> i32 =
+                std::mem::transmute(*e_vtbl.add(4));
+            let mut device: *mut c_void = ptr::null_mut();
+            let hr_dev = get_default(enumerator, 0, 0, &mut device);
+            if hr_dev < 0 || device.is_null() {
+                release(enumerator);
+                if need_uninit { CoUninitialize(); }
+                return Err(format!("GetDefaultAudioEndpoint failed: 0x{hr_dev:08X}"));
+            }
+
+            // IMMDevice::Activate (slot 3)
+            let d_vtbl = *(device as *mut *const *const c_void);
+            let activate: extern "system" fn(
+                *mut c_void,
+                *const Guid,
+                u32,
+                *mut c_void,
+                *mut *mut c_void,
+            ) -> i32 = std::mem::transmute(*d_vtbl.add(3));
+            let mut vol: *mut c_void = ptr::null_mut();
+            let hr_act = activate(device, &IID_IAUDIO_ENDPOINT_VOLUME, CLSCTX_ALL, ptr::null_mut(), &mut vol);
+            if hr_act < 0 || vol.is_null() {
+                release(device);
+                release(enumerator);
+                if need_uninit { CoUninitialize(); }
+                return Err(format!("Activate(IAudioEndpointVolume) failed: 0x{hr_act:08X}"));
+            }
+
+            let out = func(vol);
+            release(vol);
+            release(device);
+            release(enumerator);
+            if need_uninit { CoUninitialize(); }
+            out
+        }
+    }
+
+    pub fn set_mute(mute: bool) -> Result<(), String> {
+        with_endpoint_volume(|vol| unsafe {
+            let vtbl = *(vol as *mut *const *const c_void);
+            // IAudioEndpointVolume::SetMute (slot 14)
+            let set_m: extern "system" fn(*mut c_void, i32, *const c_void) -> i32 =
+                std::mem::transmute(*vtbl.add(14));
+            let hr = set_m(vol, if mute { 1 } else { 0 }, ptr::null());
+            if hr < 0 {
+                Err(format!("SetMute failed: 0x{hr:08X}"))
+            } else {
+                Ok(())
+            }
+        })
+    }
+
+    pub fn get_mute() -> Result<bool, String> {
+        with_endpoint_volume(|vol| unsafe {
+            let vtbl = *(vol as *mut *const *const c_void);
+            // IAudioEndpointVolume::GetMute (slot 15)
+            let get_m: extern "system" fn(*mut c_void, *mut i32) -> i32 =
+                std::mem::transmute(*vtbl.add(15));
+            let mut val: i32 = 0;
+            let hr = get_m(vol, &mut val);
+            if hr < 0 {
+                Err(format!("GetMute failed: 0x{hr:08X}"))
+            } else {
+                Ok(val != 0)
+            }
+        })
+    }
+}
+
+fn set_system_speaker_mute(mute: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        return win_audio::set_mute(mute);
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = mute;
+        Err("Only supported on Windows".to_string())
+    }
+}
+
+fn get_system_speaker_mute() -> Result<bool, String> {
+    #[cfg(windows)]
+    {
+        return win_audio::get_mute();
+    }
+    #[cfg(not(windows))]
+    {
+        Ok(false)
+    }
+}
+
+async fn api_audio_deafen_get() -> Json<Value> {
+    match tokio::task::spawn_blocking(get_system_speaker_mute).await {
+        Ok(Ok(m)) => Json(json!({ "ok": true, "deafened": m })),
+        Ok(Err(e)) => Json(json!({ "ok": false, "deafened": false, "error": e })),
+        Err(e) => Json(json!({ "ok": false, "deafened": false, "error": e.to_string() })),
+    }
+}
+
+#[derive(serde::Deserialize, Default)]
+struct DeafenReq {
+    enabled: Option<bool>,
+}
+
+async fn api_audio_deafen_post(
+    State(st): State<Arc<AppState>>,
+    Json(req): Json<DeafenReq>,
+) -> Json<Value> {
+    let target = match req.enabled {
+        Some(v) => v,
+        None => !get_system_speaker_mute().unwrap_or(false),
+    };
+    let res = tokio::task::spawn_blocking(move || set_system_speaker_mute(target))
+        .await
+        .unwrap_or_else(|e| Err(e.to_string()));
+    match res {
+        Ok(()) => {
+            st.deafened_by_app.store(target, std::sync::atomic::Ordering::SeqCst);
+            st.log(
+                if target {
+                    "Deafen ON: main Windows speakers muted (OBS Application Audio Capture keeps full audio)."
+                } else {
+                    "Deafen OFF: main Windows speakers unmuted."
+                },
+                "info",
+            );
+            Json(json!({ "ok": true, "deafened": target }))
+        }
+        Err(e) => {
+            st.log(format!("Deafen failed: {e}"), "error");
+            Json(json!({ "ok": false, "error": e }))
+        }
+    }
+}
+
 async fn api_drivers_auto_install(
     State(st): State<Arc<AppState>>,
     Json(req): Json<AutoDriverReq>,
@@ -2363,6 +2582,7 @@ async fn main() {
         ws_text_tx,
         ws_bin_tx,
         ws_clients: std::sync::atomic::AtomicUsize::new(0),
+        deafened_by_app: std::sync::atomic::AtomicBool::new(false),
         headless: std::env::args().any(|a| a == "--headless"),
         pending_update: std::sync::Mutex::new(None),
         http_port: DEFAULT_HTTP_PORT,
@@ -2498,6 +2718,7 @@ async fn main() {
         .route("/api/vcam/resync", post(api_vcam_resync))
         .route("/api/vcam/install", post(api_vcam_install))
         .route("/api/drivers", get(api_drivers))
+        .route("/api/audio/deafen", get(api_audio_deafen_get).post(api_audio_deafen_post))
         .route("/api/drivers/auto-install", post(api_drivers_auto_install))
         .route("/api/drivers/zadig", post(api_drivers_zadig))
         .route("/api/ffmpeg/status", get(api_ffmpeg_status))

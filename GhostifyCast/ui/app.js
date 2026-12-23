@@ -265,12 +265,10 @@
     const hint = $("deafenStatusHint");
     if (hint) {
       const sel = audioOutputs.find((d) => d.deviceId === deafenSinkId);
-      if (active && sel) {
-        hint.innerHTML = `<strong style="color:#4ade80">Deafen ON:</strong> Speakers silent — full ${audioVolume}% audio routed to <strong>${sel.label || "selected device"}</strong> for OBS.`;
-      } else if (active) {
-        hint.innerHTML = `<strong style="color:#fbbf24">No virtual cable selected:</strong> Windows can't hide audio from speakers &amp; OBS on the same output. Install free <strong>VB-Cable</strong> and pick <em>CABLE Input</em> above.`;
+      if (active) {
+        hint.innerHTML = `<strong style="color:#4ade80">Deafen ON — Main speakers muted!</strong> OBS <em>Application Audio Capture</em> (GhostifyCast) still captures full ${audioVolume}% audio.${sel ? ` Also routed to <strong>${sel.label}</strong>.` : ""}`;
       } else {
-        hint.innerHTML = `Pick a virtual cable (e.g. free <strong>VB-Cable</strong> / <em>CABLE Input</em>) for silent OBS background audio capture.`;
+        hint.innerHTML = `<strong>Deafen</strong> mutes your main Windows speakers while keeping <em>OBS Application Audio Capture</em> active. Optional: pick a virtual cable (e.g. <strong>VB-Cable</strong>) for <em>Desktop Audio</em>.`;
       }
     }
   }
@@ -298,10 +296,34 @@
     } catch (_) {}
     renderDeafenUI();
   }
-  function toggleDeafen() {
-    audioDeafened = !audioDeafened;
+  async function syncDeafenState() {
+    try {
+      const r = await api("/api/audio/deafen");
+      if (r && r.ok) {
+        audioDeafened = Boolean(r.deafened);
+        localStorage.setItem("gc_audio_deafen", audioDeafened ? "1" : "0");
+        renderDeafenUI();
+      }
+    } catch (_) {}
+  }
+  async function toggleDeafen() {
+    const next = !audioDeafened;
+    try {
+      const res = await api("/api/audio/deafen", {
+        method: "POST",
+        body: JSON.stringify({ enabled: next }),
+      });
+      if (!res || !res.ok) {
+        toast(res?.error || "Could not toggle Windows speaker mute", "error");
+        return;
+      }
+      audioDeafened = Boolean(res.deafened);
+    } catch {
+      toast("Could not reach audio controller", "error");
+      return;
+    }
     if (audioDeafened && audioMuted) {
-      // Deafen keeps full audio flowing for OBS (never zeroed like Mute!)
+      // Deafen keeps full app audio flowing for OBS Application Audio Capture!
       audioMuted = false;
       localStorage.setItem("gc_audio_muted", "0");
     }
@@ -309,18 +331,11 @@
     applyAudioGain();
     applyAudioSink();
     renderDeafenUI();
-    if (audioDeafened) {
-      const sel = audioOutputs.find((d) => d.deviceId === deafenSinkId);
-      if (sel) {
-        toast(`Deafened — audio routed to ${sel.label || "OBS device"}`);
-      } else {
-        switchView("vcam");
-        toast("Pick a virtual cable (VB-Cable) under OBS Audio Output for silent capture.");
-      }
-    } else {
-      toast("Deafen OFF — audio back on default speakers");
-    }
+    toast(audioDeafened
+      ? "Main speakers muted — OBS Application Audio Capture still live!"
+      : "Main speakers unmuted");
   }
+  syncDeafenState();
   $("btnDeafen")?.addEventListener("click", toggleDeafen);
   $("btnVcamDeafen")?.addEventListener("click", toggleDeafen);
   $("btnRefreshAudioOutputs")?.addEventListener("click", refreshAudioOutputs);

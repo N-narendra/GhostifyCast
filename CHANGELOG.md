@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.4] — 2026-12-23
+### Improved
+- **Native Windows Main Speaker Deafen (`IAudioEndpointVolume::SetMute`):** Clicking **`Deafen`** now mutes your **main Windows speakers** directly via zero-dependency Core Audio COM (`GET/POST /api/audio/deafen`) — no virtual cable needed for **OBS `Application Audio Capture`**. Automatically unmutes your speakers when GhostifyCast closes so you're never left muted.
+
 ## [1.6.3] — 2026-12-23
 ### Added
 - **Deafen (OBS Background Audio) & Output Device Routing:** Added a **`Deafen`** button in the top toolbar and inside the **Virtual Camera** tab along with an **`OBS / Deafen Output Device`** dropdown (`AudioContext.setSinkId`). Auto-detects virtual cables (`VB-Cable` / `CABLE Input` / `VoiceMeeter`) and keeps audio at full volume on that output so **OBS captures clean audio while your speakers stay completely silent** (saved across restarts).

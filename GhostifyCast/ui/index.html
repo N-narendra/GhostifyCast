@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.6.3" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.6.4" />
 </head>
 <body>
   <div class="app-shell">
@@ -121,7 +121,7 @@
           </button>
           <input type="range" id="audioVolSlider" class="vol-slider" min="0" max="100" value="100" aria-label="Audio volume" />
           <span class="vol-pct" id="audioVolLabel">100%</span>
-          <button class="tool-pill icon-compact" id="btnDeafen" title="Deafen speakers — keep full audio routed to your OBS / Virtual Cable device">
+          <button class="tool-pill icon-compact" id="btnDeafen" title="Mute main Windows speakers — keeps OBS Application Audio Capture live">
             <svg viewBox="0 0 24 24" id="deafenIcon"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>
             <span id="deafenLabel">Deafen</span>
           </button>
@@ -1104,6 +1104,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.6.3"></script>
+  <script src="/ui/app.js?v=1.6.4"></script>
 </body>
 </html>
