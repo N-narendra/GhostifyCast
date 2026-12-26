@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GhostifyCast — Ultra-Low-Latency Android Casting Studio for Windows</title>
+  <meta name="description" content="Native Rust Android screen mirroring studio for Windows. USB Plug & Play (no USB Debugging), Wi-Fi Cast, 1080p60 Virtual Camera for OBS, low-latency gaming audio, and native 1-click WinUSB driver setup." />
+  <link rel="icon" type="image/png" href="assets/ghostify-logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Frosted Glass Header -->
+  <header class="nav-wrap">
+    <nav class="nav container">
+      <a class="brand" href="#top">
+        <img src="assets/ghostify-logo.png" alt="GhostifyCast logo" />
+        <span>Ghostify<span class="accent">Cast</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#preview">Preview</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/N-narendra/GhostifyCast" target="_blank" rel="noopener">GitHub</a>
+      </div>
+      <div class="nav-actions">
+        <button class="icon-btn" id="themeToggle" aria-label="Toggle light/dark theme" title="Toggle theme">
+          <svg id="themeIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
+        <a class="btn btn-primary btn-sm" id="navDownloadBtn" href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.7.exe">Download</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero container">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="pill-row">
+        <span class="pill live"><span class="dot"></span> <span id="winVerBadge">Windows v1.6.7</span></span>
+        <span class="pill" id="apkVerBadge">Android v1.3.6</span>
+        <span class="pill">Native Rust</span>
+      </div>
+      <h1>Android Screen Mirroring.<br /><span class="gradient-text">Sharp, Fast &amp; Local.</span></h1>
+      <p class="hero-sub">
+        Cast any Android phone or tablet to Windows at <strong>1920×1080 · 60 FPS</strong> over
+        <strong>USB Plug &amp; Play</strong> (no USB Debugging required), <strong>Wi-Fi</strong>, or <strong>ADB</strong> —
+        with a built-in OBS Virtual Camera, ultra-low-latency gaming audio, and native 1-click WinUSB driver setup.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary btn-lg" id="winDownloadBtn" href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.7.exe">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          Download for Windows <span class="btn-meta" id="winSizeMeta">~17.7 MB</span>
+        </a>
+        <a class="btn btn-secondary btn-lg" id="apkDownloadBtn" href="https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.6-debug.apk">
+          Android Companion APK <span class="btn-meta">~169 KB</span>
+        </a>
+      </div>
+      <div class="stats-strip">
+        <div class="stat"><strong>1080p60</strong><span>Default Resolution</span></div>
+        <div class="stat"><strong>20–60 ms</strong><span>USB Audio Buffer</span></div>
+        <div class="stat"><strong>0.0%</strong><span>Idle CPU Usage</span></div>
+        <div class="stat"><strong>1-Click</strong><span>WinUSB Setup</span></div>
+        <div class="stat"><strong>100%</strong><span>Local &amp; Private</span></div>
+      </div>
+
+      <div class="hero-preview glass-card" data-lightbox="assets/home-ready.jpg" data-caption="GhostifyCast Home Screen — USB Plug & Play, Wi-Fi Cast & ADB">
+        <img src="assets/home-ready.jpg" alt="GhostifyCast Windows App Home Screen" />
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section container">
+      <div class="section-head">
+        <h2>Everything you need to mirror, stream &amp; record</h2>
+        <p>Engineered in Rust with minimal RAM, zero ads, zero cloud relays, and instant local performance.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="card">
+          <div class="card-icon blue">
+            <svg viewBox="0 0 24 24"><path d="M12 2v12m0-12L9 5m3-3 3 3M7 10v2a5 5 0 0 0 10 0v-2M12 17v5M9 22h6"/></svg>
+          </div>
+          <h3>USB No-Debug &amp; Wi-Fi Cast</h3>
+          <p>Plug in and mirror via Android Open Accessory (AOA) without enabling Developer Options, or stream wirelessly over LAN Wi-Fi with auto-discovery.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon green">
+            <svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>
+          </div>
+          <h3>Ultra-Low-Latency Virtual Cam</h3>
+          <p>Native Rust DirectShow shared-memory feed for OBS Studio, Discord, Zoom, and Meet. Multi-threaded 1080p60 decoding with crop, zoom, blur, and green screen.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon sky">
+            <svg viewBox="0 0 24 24"><path d="M12 3 4 7v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7l-8-4z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <h3>Native 1-Click WinUSB Installer</h3>
+          <p>Built-in <code>wdi-simple.exe</code> (compiled from open-source <em>libwdi</em>) binds WinUSB for Samsung, Pixel, OnePlus, Xiaomi &amp; tablets in one click — no dropdowns.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon purple">
+            <svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </div>
+          <h3>Gaming Audio &amp; Speaker Deafen</h3>
+          <p>Adaptive 20–60 ms USB audio buffer, volume slider, mute toggle, and native Windows <strong>Deafen</strong> so speakers stay silent while OBS captures full audio.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon orange">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></svg>
+          </div>
+          <h3>HW-Accelerated MP4 Recording</h3>
+          <p>Rotation-safe MP4 recording using NVIDIA NVENC, AMD AMF, or Intel QSV with an in-app video player, seeking, and instant Share / Copy / Delete actions.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon pink">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </div>
+          <h3>Logs, FFmpeg &amp; Auto-Updates</h3>
+          <p>One-click FFmpeg setup, built-in delay &amp; FPS diagnostic log export (<code>.zip</code>), and silent GitHub update checks for both Windows and Android.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Preview Gallery -->
+    <section id="preview" class="section container">
+      <div class="section-head">
+        <h2>Designed to feel crisp and effortless</h2>
+        <p>Click any screenshot to view it full-size.</p>
+      </div>
+      <div class="gallery-grid">
+        <figure class="shot glass-card" data-lightbox="assets/virtual-cam.jpg" data-caption="Virtual Camera — OBS Studio, Discord, Zoom & Meet">
+          <img src="assets/virtual-cam.jpg" alt="GhostifyCast Virtual Camera" loading="lazy" />
+          <figcaption><strong>Virtual Camera</strong><span>1080p60 output, crop, zoom &amp; audio controls</span></figcaption>
+        </figure>
+        <figure class="shot glass-card" data-lightbox="assets/usb-drivers.png" data-caption="USB Drivers — Instant Detection & 1-Click WinUSB Setup">
+          <img src="assets/usb-drivers.png" alt="GhostifyCast USB Drivers Status" loading="lazy" />
+          <figcaption><strong>USB Drivers</strong><span>Live PnP scan with native 1-click driver setup</span></figcaption>
+        </figure>
+        <figure class="shot glass-card" data-lightbox="assets/system-updates.png" data-caption="System Capabilities & Automatic Updates">
+          <img src="assets/system-updates.png" alt="GhostifyCast System Capabilities and Updates" loading="lazy" />
+          <figcaption><strong>System &amp; Updates</strong><span>GPU detection, FFmpeg setup &amp; auto-updater</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section id="quickstart" class="section container">
+      <div class="section-head">
+        <h2>Start mirroring in 30 seconds</h2>
+        <p>No accounts, no cloud setup, no complicated configuration.</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step card">
+          <span class="step-num">1</span>
+          <h3>Install on Windows</h3>
+          <p>Run <code>GhostifyCast-Setup.exe</code> to create Desktop &amp; Start Menu shortcuts. The built-in Setup Wizard checks FFmpeg, Virtual Camera, and USB drivers.</p>
+        </div>
+        <div class="step card">
+          <span class="step-num">2</span>
+          <h3>Connect Your Android</h3>
+          <p>Plug in via USB data cable (choose File Transfer) or install the tiny 169 KB Android companion APK for wireless Wi-Fi casting with Dark Mode &amp; tablet support.</p>
+        </div>
+        <div class="step card">
+          <span class="step-num">3</span>
+          <h3>Mirror, Record or Go Live</h3>
+          <p>Stream smoothly at 1920×1080 · 60 FPS, hit Record for MP4 captures, or enable <strong>GhostifyCast Virtual Camera</strong> inside OBS Studio, Discord, or Zoom.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section container">
+      <div class="section-head">
+        <h2>Frequently asked questions</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>Do I need USB Debugging for USB casting?</summary>
+          <p>No. GhostifyCast uses Android Open Accessory (AOA) for Plug &amp; Play USB casting. If Windows binds an OEM/MTP driver (common on Samsung &amp; Pixel), click <strong>Fix Driver (1 Click)</strong> inside the app and tap Yes on the Windows prompt.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How does Deafen work with OBS Studio?</summary>
+          <p><strong>Deafen</strong> mutes your main Windows speakers directly via Core Audio so you hear zero echo, while <strong>OBS Application Audio Capture</strong> (targeting GhostifyCast) still captures 100% full-volume audio. Speakers automatically unmute when GhostifyCast closes.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Is FFmpeg included?</summary>
+          <p>To keep the installer compact (~17.7 MB), GhostifyCast downloads and configures FFmpeg in one click right inside the First-Run Setup Wizard or Settings when you need Recording or Virtual Camera.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Does GhostifyCast send any data to the cloud?</summary>
+          <p>Never. All video, audio, and screenshots stay 100% local over your USB cable or LAN Wi-Fi network. Internet is only used when checking GitHub for updates or when you click Download FFmpeg.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What Android versions are supported?</summary>
+          <p>The companion APK supports Android 6.0+ phones, tablets, and foldables with automatic system Dark Mode, split-screen resizing, Mic/Internal Audio Mixer, and in-app update progress.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/ghostify-logo.png" alt="" width="28" height="28" />
+        <div>
+          <strong>GhostifyCast</strong>
+          <p>Ultra-low-latency Android casting studio for Windows.</p>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/N-narendra/GhostifyCast" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/N-narendra/GhostifyCast/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+        <a href="https://github.com/N-narendra/GhostifyCast/blob/main/docs/TERMS_AND_PRIVACY.txt" target="_blank" rel="noopener">Terms &amp; Privacy</a>
+        <a href="https://github.com/N-narendra/GhostifyCast/blob/main/docs/OPEN_SOURCE_NOTICES.txt" target="_blank" rel="noopener">Open-Source Notices</a>
+      </div>
+    </div>
+    <div class="container footer-copy">
+      Built with Rust, <code>libwdi</code> / Zadig (GPL-3.0), <code>scrcpy</code> (Apache-2.0), <code>UnityCapture</code> (MIT), and <code>libusb</code>.
+    </div>
+  </footer>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button class="lightbox-close" id="lightboxClose" aria-label="Close preview">×</button>
+    <img id="lightboxImg" src="" alt="" />
+    <p id="lightboxCaption"></p>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
