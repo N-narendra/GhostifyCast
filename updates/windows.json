@@ -1,6 +1,6 @@
 {
-  "version": "1.6.5",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.5.exe",
+  "version": "1.6.6",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.6.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Sharpened iOS / macOS-inspired UI polish: cleaner #F2F2F7 / OLED #000000 palette with iOS System Blue (#007AFF / #0A84FF), saturated frosted-glass vibrancy, crisp 0.5px hairline borders, tactile rounded segmented controls, flat specular primary pills, tabular numbers on telemetry, and sleek thin scrollbars."
+  "notes": "Fixed game audio delay on USB! Replaced the fixed 450 ms Wi-Fi jitter buffer with an adaptive low-latency buffer (20–60 ms on USB, 45–140 ms on Wi-Fi), added latencyHint: 'interactive' to Web Audio, and added an Audio Latency selector in Settings."
 }

@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.6] — 2026-12-26
+### Fixed
+- **USB Game Audio Delay:** Replaced the fixed `100–450 ms` Wi-Fi jitter buffer with an **adaptive low-latency Web Audio buffer**: **`20–60 ms` on USB** (snaps back to `25 ms` on drift) and **`45–140 ms` on Wi-Fi**. Added `latencyHint: "interactive"` on `AudioContext`.
+- **Audio Latency Setting:** Added **`Auto (Ultra-Low on USB)`** / **`Ultra-Low Gaming`** / **`Balanced Wi-Fi`** / **`Stable`** dropdown in **Settings → Quality & Audio**.
+
 ## [1.6.5] — 2026-12-23
 ### Improved
 - **Sharp Clean iOS / macOS UI Polish:** Refined `styles.css` with authentic iOS light (`#F2F2F7` / `#007AFF`) and OLED dark (`#000000` / `#0A84FF`) tokens, `saturate(180%) blur(24px)` frosted glass, crisp `0.5px` hairline borders, clean SF-style segmented controls, flat specular primary pills, `tabular-nums` telemetry, subtle press-scale feedback, and slim rounded scrollbars.

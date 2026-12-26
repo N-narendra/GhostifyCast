@@ -15,6 +15,7 @@
   let selfTestActive = false;
   let audioVolume = Math.max(0, Math.min(100, Number(localStorage.getItem("gc_audio_vol") ?? 100)));
   let audioMuted = localStorage.getItem("gc_audio_muted") === "1";
+  let audioLatencyMode = localStorage.getItem("gc_audio_latency") || "auto";
   let audioDeafened = localStorage.getItem("gc_audio_deafen") === "1";
   let deafenSinkId = localStorage.getItem("gc_deafen_sink") || "";
   let audioOutputs = [];
@@ -1601,16 +1602,47 @@
     }
   }
 
-  // ---- Audio (Smooth Jitter-Buffered Web Audio API — eliminates crackling & breaks) ----
+  function getAudioJitterProfile() {
+    const mode = String(appState?.state?.mode || "").toLowerCase();
+    const isWifi = mode.includes("wifi");
+    let prof = audioLatencyMode;
+    if (prof === "auto") {
+      prof = isWifi ? "balanced" : "gaming";
+    }
+    if (prof === "gaming") {
+      // USB Gaming mode: ultra-tight 20–60ms buffer (instant gunshots/footsteps)
+      return { start: 0.02, maxLead: 0.06, resetTo: 0.025, recover: 0.02 };
+    }
+    if (prof === "stable") {
+      // Weak Wi-Fi / noisy network fallback
+      return { start: 0.08, maxLead: 0.25, resetTo: 0.1, recover: 0.06 };
+    }
+    // Balanced Wi-Fi mode (3x tighter than old 450ms buffer)
+    return { start: 0.045, maxLead: 0.14, resetTo: 0.05, recover: 0.035 };
+  }
+
+  $("setAudioLatency")?.addEventListener("change", (e) => {
+    audioLatencyMode = e.target.value || "auto";
+    localStorage.setItem("gc_audio_latency", audioLatencyMode);
+    if (audioCtx) {
+      const p = getAudioJitterProfile();
+      nextAudioTime = audioCtx.currentTime + p.start;
+    }
+    toast(`Audio latency: ${e.target.selectedOptions?.[0]?.textContent || audioLatencyMode}`);
+  });
+  if ($("setAudioLatency")) $("setAudioLatency").value = audioLatencyMode;
+
+  // ---- Audio (Adaptive Low-Latency Web Audio API — USB Gaming & Smooth Wi-Fi) ----
   function playPcm(bytes) {
+    const p = getAudioJitterProfile();
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
-      audioCtx = new AC({ sampleRate: 44100 });
+      audioCtx = new AC({ sampleRate: 44100, latencyHint: "interactive" });
       audioGain = audioCtx.createGain();
       audioGain.gain.value = audioMuted ? 0 : (audioVolume / 100);
       audioGain.connect(audioCtx.destination);
-      nextAudioTime = audioCtx.currentTime + 0.1;
+      nextAudioTime = audioCtx.currentTime + p.start;
       applyAudioSink();
     }
     if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
@@ -1619,12 +1651,12 @@
     if (samples <= 0) return;
     const now = audioCtx.currentTime;
     let applyFade = false;
-    // Wi-Fi-friendly jitter buffer: absorb bursty TCP packets without mute/unmute oscillation
-    if (nextAudioTime - now > 0.45) {
-      nextAudioTime = now + 0.14;
+    // Adaptive jitter buffer: tight 60ms cap on USB gaming, 140ms on Wi-Fi
+    if (nextAudioTime - now > p.maxLead) {
+      nextAudioTime = now + p.resetTo;
       applyFade = true;
     } else if (nextAudioTime < now) {
-      nextAudioTime = now + 0.08;
+      nextAudioTime = now + p.recover;
       applyFade = true;
     }
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
