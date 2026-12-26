@@ -16,6 +16,9 @@
   let audioVolume = Math.max(0, Math.min(100, Number(localStorage.getItem("gc_audio_vol") ?? 100)));
   let audioMuted = localStorage.getItem("gc_audio_muted") === "1";
   let audioLatencyMode = localStorage.getItem("gc_audio_latency") || "auto";
+  let perfAudioUnderruns = 0;
+  let perfAudioResets = 0;
+  let perfVideoDrops = 0;
   let audioDeafened = localStorage.getItem("gc_audio_deafen") === "1";
   let deafenSinkId = localStorage.getItem("gc_deafen_sink") || "";
   let audioOutputs = [];
@@ -990,6 +993,7 @@
   $("btnExportLogs")?.addEventListener("click", async () => {
     const btn = $("btnExportLogs");
     if (btn) { btn.disabled = true; btn.textContent = "Exporting…"; }
+    await reportPerfSample();
     const res = await api("/api/logs/export", { method: "POST" });
     if (btn) { btn.disabled = false; btn.textContent = "Export Logs (.zip)"; }
     if (res.ok) {
@@ -1579,6 +1583,7 @@
     // Never drop a single P-frame mid-GOP (causes 5-second macroblock glitch on Wi-Fi TCP bursts!).
     // Only shed load on severe backlog (>12 queued frames), then wait cleanly for the next IDR keyframe.
     if (!hasIdr && videoDecoder.decodeQueueSize > 12) {
+      perfVideoDrops += 1;
       waitingForKey = true;
       return;
     }
@@ -1632,6 +1637,34 @@
   });
   if ($("setAudioLatency")) $("setAudioLatency").value = audioLatencyMode;
 
+  // ---- App-Only Delay & Performance Telemetry Reporter (every 5s while streaming) ----
+  async function reportPerfSample() {
+    try {
+      const now = audioCtx ? audioCtx.currentTime : 0;
+      const bufMs = audioCtx ? Math.max(0, (nextAudioTime - now) * 1000) : 0;
+      const baseMs = audioCtx && typeof audioCtx.baseLatency === "number" ? audioCtx.baseLatency * 1000 : 0;
+      const outMs = audioCtx && typeof audioCtx.outputLatency === "number" ? audioCtx.outputLatency * 1000 : 0;
+      await api("/api/logs/perf", {
+        method: "POST",
+        body: JSON.stringify({
+          audio_latency_mode: audioLatencyMode,
+          audio_buffer_ms: Math.round(bufMs * 10) / 10,
+          audio_base_latency_ms: Math.round(baseMs * 10) / 10,
+          audio_output_latency_ms: Math.round(outMs * 10) / 10,
+          audio_underruns: perfAudioUnderruns,
+          audio_resets: perfAudioResets,
+          audio_muted: audioMuted,
+          audio_deafened: audioDeafened,
+          decode_queue_size: videoDecoder ? (videoDecoder.decodeQueueSize || 0) : 0,
+          dropped_frames: perfVideoDrops,
+        }),
+      });
+    } catch (_) {}
+  }
+  setInterval(() => {
+    if (appState?.state?.streaming) reportPerfSample();
+  }, 5000);
+
   // ---- Audio (Adaptive Low-Latency Web Audio API — USB Gaming & Smooth Wi-Fi) ----
   function playPcm(bytes) {
     const p = getAudioJitterProfile();
@@ -1654,9 +1687,11 @@
     // Adaptive jitter buffer: tight 60ms cap on USB gaming, 140ms on Wi-Fi
     if (nextAudioTime - now > p.maxLead) {
       nextAudioTime = now + p.resetTo;
+      perfAudioResets += 1;
       applyFade = true;
     } else if (nextAudioTime < now) {
       nextAudioTime = now + p.recover;
+      perfAudioUnderruns += 1;
       applyFade = true;
     }
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

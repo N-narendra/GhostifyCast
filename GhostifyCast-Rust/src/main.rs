@@ -126,6 +126,7 @@ struct Metrics {
     fps_counter: u32,
     fps_window_start: Instant,
     last_frame_ts: Option<Instant>,
+    max_frame_gap_ms: f64,
 }
 
 struct AppState {
@@ -138,6 +139,7 @@ struct AppState {
     cast: std::sync::Mutex<CastState>,
     metrics: std::sync::Mutex<Metrics>,
     logs: std::sync::Mutex<Vec<LogEntry>>,
+    perf_samples: std::sync::Mutex<Vec<Value>>,
     aoa: Mutex<UsbAoaManager>,
     wifi_hub: Arc<WifiHub>,
     wifi_cfg: Arc<Mutex<WifiConfig>>,
@@ -389,6 +391,9 @@ impl AppState {
                     let mut s = self.cast.lock().unwrap();
                     if let Some(prev) = m.last_frame_ts {
                         let dms = (now - prev).as_secs_f64() * 1000.0;
+                        if dms > m.max_frame_gap_ms && dms < 5000.0 {
+                            m.max_frame_gap_ms = dms;
+                        }
                         if dms < 250.0 {
                             let old = if s.latency_ms > 0 { s.latency_ms as f64 } else { dms };
                             s.latency_ms = (old * 0.7 + dms * 0.3).round().max(1.0) as i32;
@@ -2254,6 +2259,84 @@ async fn api_logs_clear(State(st): State<Arc<AppState>>) -> Json<Value> {
     Json(json!({ "ok": true }))
 }
 
+async fn api_logs_perf_post(
+    State(st): State<Arc<AppState>>,
+    Json(payload): Json<Value>,
+) -> Json<Value> {
+    let cast = st.cast.lock().unwrap().clone();
+    let max_gap = {
+        let mut m = st.metrics.lock().unwrap();
+        let g = (m.max_frame_gap_ms * 10.0).round() / 10.0;
+        m.max_frame_gap_ms = 0.0;
+        g
+    };
+    let sample = json!({
+        "time": Local::now().format("%H:%M:%S").to_string(),
+        "mode": cast.mode,
+        "streaming": cast.streaming,
+        "video": {
+            "fps": cast.fps,
+            "stream_latency_ms": cast.latency_ms,
+            "max_frame_gap_ms": max_gap,
+            "width": cast.width,
+            "height": cast.height,
+            "decode_queue_size": payload.get("decode_queue_size").and_then(|v| v.as_i64()).unwrap_or(0),
+            "dropped_frames": payload.get("dropped_frames").and_then(|v| v.as_i64()).unwrap_or(0),
+            "vcam_running": st.vcam.is_running(),
+        },
+        "audio": {
+            "latency_mode": payload.get("audio_latency_mode").and_then(|v| v.as_str()).unwrap_or("auto"),
+            "buffer_ms": payload.get("audio_buffer_ms").and_then(|v| v.as_f64()).unwrap_or(0.0),
+            "base_latency_ms": payload.get("audio_base_latency_ms").and_then(|v| v.as_f64()).unwrap_or(0.0),
+            "output_latency_ms": payload.get("audio_output_latency_ms").and_then(|v| v.as_f64()).unwrap_or(0.0),
+            "underruns": payload.get("audio_underruns").and_then(|v| v.as_i64()).unwrap_or(0),
+            "resets": payload.get("audio_resets").and_then(|v| v.as_i64()).unwrap_or(0),
+            "muted": payload.get("audio_muted").and_then(|v| v.as_bool()).unwrap_or(false),
+            "deafened": payload.get("audio_deafened").and_then(|v| v.as_bool()).unwrap_or(false),
+        },
+        "app": {
+            "cpu_pct": cast.app_cpu_pct,
+            "ram_mb": cast.app_ram_mb,
+            "recording": cast.recording,
+        }
+    });
+
+    let aud_buf = sample["audio"]["buffer_ms"].as_f64().unwrap_or(0.0);
+    let dec_q = sample["video"]["decode_queue_size"].as_i64().unwrap_or(0);
+    let und = sample["audio"]["underruns"].as_i64().unwrap_or(0);
+    let rst = sample["audio"]["resets"].as_i64().unwrap_or(0);
+    let drp = sample["video"]["dropped_frames"].as_i64().unwrap_or(0);
+    let is_spike = aud_buf > 80.0 || dec_q > 4 || max_gap > 50.0;
+    {
+        let mut arr = st.perf_samples.lock().unwrap();
+        arr.push(sample);
+        let count = arr.len();
+        if count > 120 {
+            arr.drain(0..count - 120);
+        }
+        if is_spike || count % 3 == 0 {
+            st.log(
+                format!(
+                    "PERF [{}] fps={:.1} screen_lat={}ms max_gap={:.1}ms dec_q={} drops={} | audio_buf={:.1}ms underruns={} resets={} | app_cpu={:.1}% app_ram={:.1}MB",
+                    cast.mode.as_deref().unwrap_or("idle"),
+                    cast.fps,
+                    cast.latency_ms,
+                    max_gap,
+                    dec_q,
+                    drp,
+                    aud_buf,
+                    und,
+                    rst,
+                    cast.app_cpu_pct,
+                    cast.app_ram_mb
+                ),
+                if is_spike { "warn" } else { "info" },
+            );
+        }
+    }
+    Json(json!({ "ok": true }))
+}
+
 async fn api_logs_export(State(st): State<Arc<AppState>>) -> Json<Value> {
     let ts = Local::now().format("%Y%m%d-%H%M%S").to_string();
     let stage = std::env::temp_dir().join(format!("ghostifycast-logs-{ts}"));
@@ -2312,6 +2395,44 @@ async fn api_logs_export(State(st): State<Arc<AppState>>) -> Json<Value> {
     let _ = fs::write(
         stage.join("settings.json"),
         serde_json::to_string_pretty(&settings).unwrap_or_default(),
+    );
+
+    // 5. Write app-only audio & screen delay performance_metrics.json
+    let samples = st.perf_samples.lock().unwrap().clone();
+    let (mut sum_aud, mut max_aud, mut sum_gap, mut max_gap) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    let mut n_aud = 0usize;
+    for s in &samples {
+        let ab = s["audio"]["buffer_ms"].as_f64().unwrap_or(0.0);
+        let gp = s["video"]["max_frame_gap_ms"].as_f64().unwrap_or(0.0);
+        if ab > 0.0 {
+            sum_aud += ab;
+            n_aud += 1;
+            if ab > max_aud { max_aud = ab; }
+        }
+        sum_gap += gp;
+        if gp > max_gap { max_gap = gp; }
+    }
+    let last = samples.last();
+    let perf_dump = json!({
+        "app_version": APP_VERSION,
+        "sample_count": samples.len(),
+        "summary": {
+            "avg_audio_buffer_ms": if n_aud > 0 { ((sum_aud / n_aud as f64) * 10.0).round() / 10.0 } else { 0.0 },
+            "max_audio_buffer_ms": (max_aud * 10.0).round() / 10.0,
+            "avg_screen_gap_ms": if !samples.is_empty() { ((sum_gap / samples.len() as f64) * 10.0).round() / 10.0 } else { 0.0 },
+            "max_screen_gap_ms": (max_gap * 10.0).round() / 10.0,
+            "last_audio_underruns": last.and_then(|v| v["audio"]["underruns"].as_i64()).unwrap_or(0),
+            "last_audio_resets": last.and_then(|v| v["audio"]["resets"].as_i64()).unwrap_or(0),
+            "last_video_drops": last.and_then(|v| v["video"]["dropped_frames"].as_i64()).unwrap_or(0),
+            "app_cpu_pct": cast.app_cpu_pct,
+            "app_ram_mb": cast.app_ram_mb,
+            "virtual_cam_running": st.vcam.is_running(),
+        },
+        "samples": samples,
+    });
+    let _ = fs::write(
+        stage.join("performance_metrics.json"),
+        serde_json::to_string_pretty(&perf_dump).unwrap_or_default(),
     );
 
     // 5. Compress into user's Downloads folder
@@ -2572,8 +2693,10 @@ async fn main() {
             fps_counter: 0,
             fps_window_start: Instant::now(),
             last_frame_ts: None,
+            max_frame_gap_ms: 0.0,
         }),
         logs: std::sync::Mutex::new(Vec::new()),
+        perf_samples: std::sync::Mutex::new(Vec::new()),
         aoa: Mutex::new(UsbAoaManager::new()),
         wifi_hub: Arc::new(WifiHub::default()),
         wifi_cfg: wifi_cfg.clone(),
@@ -2726,6 +2849,7 @@ async fn main() {
         .route("/api/logs", get(api_logs_get))
         .route("/api/logs/clear", post(api_logs_clear))
         .route("/api/logs/export", post(api_logs_export))
+        .route("/api/logs/perf", post(api_logs_perf_post))
         .route("/api/adb/devices", get(api_adb_devices))
         .route("/api/scrcpy/start", post(api_scrcpy_start))
         .route("/api/scrcpy/stop", post(api_ok))

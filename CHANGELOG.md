@@ -2,6 +2,12 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.7] — 2026-12-26
+### Added
+- **App-Only Audio & Screen Delay Logging (`performance_metrics.json`):** New `POST /api/logs/perf` endpoint collects rolling 5-second snapshots (last 120 samples / ~10 minutes) covering `audio_buffer_ms`, `audio_base_latency_ms`, `audio_output_latency_ms`, `audio_underruns`, `audio_resets`, `stream_latency_ms`, `max_frame_gap_ms`, `decode_queue_size`, `dropped_frames`, `app_cpu_pct`, and `app_ram_mb`.
+- **Automatic Spike Warnings in `ghostifycast.log`:** Logs a crisp `PERF [...]` line every ~15s while streaming (or immediately as `WARN` whenever `audio_buffer_ms > 80ms`, `decode_queue_size > 4`, or `max_frame_gap_ms > 50ms`).
+- **Included in `.zip` Export:** **`Export Logs (.zip)`** now flushes a fresh snapshot and bundles **`performance_metrics.json`** with min/avg/max summary totals.
+
 ## [1.6.6] — 2026-12-26
 ### Fixed
 - **USB Game Audio Delay:** Replaced the fixed `100–450 ms` Wi-Fi jitter buffer with an **adaptive low-latency Web Audio buffer**: **`20–60 ms` on USB** (snaps back to `25 ms` on drift) and **`45–140 ms` on Wi-Fi**. Added `latencyHint: "interactive"` on `AudioContext`.
