@@ -1,6 +1,6 @@
 {
-  "version": "1.6.7",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.7.exe",
+  "version": "1.6.8",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.8.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Expanded app-only delay & performance logging: tracks live audio buffer ms, base/output latency, underruns, drift resets, screen/frame gap ms, decode queue size, dropped frames, and app CPU/RAM. Exports a full performance_metrics.json inside GhostifyCast-Logs-*.zip and auto-logs spike warnings."
+  "notes": "CRITICAL FIX for 1-Click USB Driver Installer looping: rebuilt tools\\wdi-simple.exe so it properly installs Microsoft's built-in WinUSB driver (Class=USBDevice, AddService=WinUSB) instead of silently falling back to Generic USB CDC (usbser.sys)!"
 }

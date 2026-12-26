@@ -1990,7 +1990,7 @@ async fn api_drivers_auto_install(
         let tmp_dir = std::env::temp_dir().join(format!("ghostify_winusb_{vid}_{pid}"));
         let _ = fs::create_dir_all(&tmp_dir);
         let mut args = format!(
-            "-n \"{}\" -v 0x{vid} -p 0x{pid} -t 0 -d \"{}\" -b -o 30000",
+            "-n \"{}\" -v 0x{vid} -p 0x{pid} -t 0 -d \"{}\" -b -s -o 30000",
             dev_name,
             tmp_dir.display()
         );
