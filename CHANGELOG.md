@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.9] & [Android 1.3.7] — 2026-12-27
+### Added
+- **`BETA` Label on Both Apps:** Added a clean, theme-aware **`BETA`** pill next to the **GhostifyCast** header title in both the **Windows Studio** and **Android Companion APK** (`v1.3.7`, `versionCode=26`), supporting both Light and Dark mode.
+
 ## [1.6.8] — 2026-12-26
 ### Fixed
 - **1-Click `Fix Driver` Infinite Loop (CRITICAL):** The previous `tools\wdi-simple.exe` build silently returned `Exit Code 0` while falling back to **Generic USB CDC (`usbser.sys`)** because `WDK_DIR` was disabled in `libwdi/msvc/config.h`. Patched `wdi_is_driver_supported(WDI_WINUSB)` to use Windows 10/11's inbox `winusb.inf` / `WinUSB.sys` (without legacy Windows 7 coinstaller DLLs), rebuilt `wdi-simple.exe`, and verified it generates genuine **`Class = "USBDevice"` / `AddService = WinUSB`** INFs with zero warnings. Also passed `-s` (`--silent`) in `POST /api/drivers/auto-install`.

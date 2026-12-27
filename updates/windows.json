@@ -1,6 +1,6 @@
 {
-  "version": "1.6.8",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.8.exe",
+  "version": "1.6.9",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.9.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "CRITICAL FIX for 1-Click USB Driver Installer looping: rebuilt tools\\wdi-simple.exe so it properly installs Microsoft's built-in WinUSB driver (Class=USBDevice, AddService=WinUSB) instead of silently falling back to Generic USB CDC (usbser.sys)!"
+  "notes": "Added a clean BETA badge next to the GhostifyCast title in both the Windows app and Android Companion APK (v1.3.7). Bundled Android v1.3.7 inside Setup."
 }

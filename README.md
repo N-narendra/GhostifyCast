@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.8.exe"><strong>⬇ Download Windows Installer (Setup v1.6.8)</strong></a>
+  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.9.exe"><strong>⬇ Download Windows Installer (Setup v1.6.9)</strong></a>
   &nbsp;&nbsp;•&nbsp;&nbsp;
-  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.6-debug.apk"><strong>⬇ Download Android APK (v1.3.6)</strong></a>
+  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.7-debug.apk"><strong>⬇ Download Android APK (v1.3.7)</strong></a>
 </p>
 
 ---
@@ -37,7 +37,7 @@
 - **One-Click Windows Installer (`Setup.exe`):** Installs cleanly with **Desktop & Start Menu shortcuts**, **Terms & Privacy consent**, **Open-Source Notices**, silent auto-updating, and an Add/Remove Programs uninstaller.
 - **Native 1-Click WinUSB Driver Setup (`libwdi`):** Built-in `wdi-simple.exe` (compiled from `pbatard/libwdi v1.5.1`) installs **WinUSB** for your exact detected Android phone or tablet (Samsung Galaxy Tab/Phone, Google Pixel, OnePlus, Xiaomi, Oppo, Realme, Vivo, Lenovo, etc.) with one click — no dropdowns or menus! Classic **Zadig 2.9** is also bundled offline as an optional fallback.
 - **USB No-Debug (AOA) & Wi-Fi Cast:** Plug in and mirror without enabling USB Debugging, or cast wirelessly over your local Wi-Fi network with auto-discovery, smooth jitter-buffered audio, and remote start prompt.
-- **Android Companion APK `v1.3.6` (`~169 KB`):** Zero external dependencies, **system-based Dark Mode**, **tablet & foldable support** (split-screen + landscape two-column layout), **Mic / Internal Audio Mixer** with live volume sliders, **In-App Update Progress Bar**, one-tap **Screen Timeout** shortcut, `Stay Awake`, device temperature & battery telemetry, and Terms & Privacy consent.
+- **Android Companion APK `v1.3.7` (`~169 KB`):** Zero external dependencies, **system-based Dark Mode**, **tablet & foldable support** (split-screen + landscape two-column layout), **Mic / Internal Audio Mixer** with live volume sliders, **In-App Update Progress Bar**, one-tap **Screen Timeout** shortcut, `Stay Awake`, device temperature & battery telemetry, and Terms & Privacy consent.
 - **Audio Mute & Volume Slider:** Real-time Web Audio `GainNode` volume slider (`0–100%`) and mute toggle in the top toolbar and **Virtual Camera** tab (with OBS/Discord audio routing guide).
 - **Ultra-Low-Latency Virtual Camera (`GhostifyCast Virtual Camera`):** Native Rust DirectShow shared-memory feed for OBS Studio, Discord, Zoom, and browsers with aspect ratio, crop, zoom, blur/green background fill, and rotation controls.
 - **Rotation-Safe HW-Accelerated Recording & In-App Player:** Splits MP4 segments cleanly on orientation changes and normalizes with **NVENC / AMF / QSV** GPU acceleration (with `libx264` fallback), plus a built-in **MP4 Video Player & Lightbox** with seeking and `Copy` / `Cut` / `Share` / `Info` / `Delete` actions.
@@ -50,7 +50,7 @@
 ## Quick Start
 
 ### Windows (Recommended)
-1. Download & run **[GhostifyCast-Setup-v1.6.8.exe](https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.8.exe)** (`~17.6 MB`).
+1. Download & run **[GhostifyCast-Setup-v1.6.9.exe](https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.9.exe)** (`~17.6 MB`).
 2. Accept the **Terms of Use & Privacy Policy**, review **Open-Source Notices**, and finish setup (creates a Desktop icon automatically).
 3. Launch **GhostifyCast** — the built-in Setup Wizard checks **FFmpeg**, **Virtual Camera**, and **USB Drivers**, and offers 1-click setup for each.
 
@@ -62,20 +62,20 @@ cargo build --release
 ```
 
 ### Android Companion APK
-- Download & install **[GhostifyCast-v1.3.6-debug.apk](https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.6-debug.apk)** (`~169 KB`, Android 6.0+).
+- Download & install **[GhostifyCast-v1.3.7-debug.apk](https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.7-debug.apk)** (`~169 KB`, Android 6.0+).
 - Future updates push automatically over Wi-Fi or straight from GitHub (`updates/android.json`).
 
 ## Project Structure
 ```text
-├── GhostifyCast-Rust/        # Native Rust Windows backend & launcher (v1.6.8)
+├── GhostifyCast-Rust/        # Native Rust Windows backend & launcher (v1.6.9)
 ├── GhostifyCast/ui/          # Clean HTML / CSS / JS studio interface
 ├── GhostifyCast/tools/       # Bundled wdi-simple.exe, Zadig 2.9, scrcpy v5.1 & UnityCapture Virtual Cam
-├── android-companion/        # Zero-dependency Android APK source (v1.3.6)
+├── android-companion/        # Zero-dependency Android APK source (v1.3.7)
 ├── updates/                  # Live GitHub auto-update manifests (windows.json, android.json)
 ├── docs/                     # Screenshots, Terms & Privacy, Open-Source Notices
-├── releases/                 # GhostifyCast-Setup-v1.6.8.exe & portable EXE
+├── releases/                 # GhostifyCast-Setup-v1.6.9.exe & portable EXE
 ├── GhostifyCast-Setup.iss    # Inno Setup 6 Windows installer script
-└── GhostifyCast-v1.3.6-debug.apk
+└── GhostifyCast-v1.3.7-debug.apk
 ```
 
 ## Terms, Privacy & Open-Source Credits

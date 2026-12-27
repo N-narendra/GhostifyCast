@@ -316,6 +316,18 @@ public class MainActivity extends Activity {
         title.setTextColor(cText());
         titleRow.addView(title);
 
+        TextView beta = new TextView(this);
+        beta.setText("BETA");
+        beta.setTextSize(10);
+        beta.setTypeface(null, Typeface.BOLD);
+        beta.setTextColor(isDarkMode() ? 0xFFFBBF24 : 0xFFB45309);
+        beta.setPadding(dp(7), dp(2), dp(7), dp(2));
+        beta.setBackground(pill(isDarkMode() ? 0x33F59E0B : 0x26F59E0B, isDarkMode() ? 0x66FBBF24 : 0x66F59E0B, 1, 99));
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bLp.leftMargin = dp(8);
+        titleRow.addView(beta, bLp);
+
         TextView ver = new TextView(this);
         ver.setText("v" + Updater.getInstalledVersionName(this));
         ver.setTextSize(11);
