@@ -78,7 +78,8 @@ cargo build --release
 └── GhostifyCast-v1.3.7-debug.apk
 ```
 
-## Terms, Privacy & Open-Source Credits
+## License, Terms, Privacy & Open-Source Credits
+- **[License — GNU GPL v3.0](LICENSE)**
 - **[Changelog](CHANGELOG.md)**
 - **[Terms of Use, Privacy Policy & User Consent](docs/TERMS_AND_PRIVACY.txt)**
 - **[Open-Source Software Notices & Credits](docs/OPEN_SOURCE_NOTICES.txt)**
