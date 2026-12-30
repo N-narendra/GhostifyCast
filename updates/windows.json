@@ -1,6 +1,6 @@
 {
-  "version": "1.6.9",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.9.exe",
+  "version": "1.6.10",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.10.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Added a clean BETA badge next to the GhostifyCast title in both the Windows app and Android Companion APK (v1.3.7). Bundled Android v1.3.7 inside Setup."
+  "notes": "Fixed 'One-Time USB Setup' modal popping up repeatedly every 8 seconds! It now auto-opens at most once per device per session, never re-opens after closing or clicking 'Use Wi-Fi Instead', and never resets while already open. Manual 'Fix Driver' buttons still work anytime."
 }

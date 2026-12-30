@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.10] — 2026-12-31
+### Fixed
+- **USB Setup Modal Repeating Popup Loop:** Replaced the 8-second timer throttle with a per-session `VID:PID` guard (`usbFixAutoShownKeys`). The **`One-Time USB Setup`** modal now auto-opens **at most once** per device per session, never resets while already open, never pops up in Wi-Fi mode or while streaming, and stays closed once dismissed (manual **`Fix Driver`** buttons in **USB Drivers** still open it anytime).
+- **Device Name Parsing:** Fixed regex so devices like `Samsung (04E8:6860)` keep their real name instead of falling back to `Your Android Phone / Tablet`.
+
 ## [1.6.9] & [Android 1.3.7] — 2026-12-27
 ### Added
 - **`BETA` Label on Both Apps:** Added a clean, theme-aware **`BETA`** pill next to the **GhostifyCast** header title in both the **Windows Studio** and **Android Companion APK** (`v1.3.7`, `versionCode=26`), supporting both Light and Dark mode.

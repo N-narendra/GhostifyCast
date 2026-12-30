@@ -1111,11 +1111,16 @@
   $("btnScanDrivers").addEventListener("click", scanDrivers);
 
   // ---- Native 1-Click USB Setup Modal ----
-  let lastUsbFixPopupTs = 0;
+  const usbFixAutoShownKeys = new Set();
   let lastUsbFixDevice = "Your Android Phone / Tablet";
   let lastUsbFixVid = "";
   let lastUsbFixPid = "";
   let lastUsbFixMi = "";
+  function usbKeyFrom(vid, pid, name) {
+    if (vid && pid) return `${vid}:${pid}`.toUpperCase();
+    const m = String(name || "").match(/\(([0-9A-Fa-f]{4}:[0-9A-Fa-f]{4})\)/);
+    return m ? m[1].toUpperCase() : String(name || "unknown").toUpperCase();
+  }
   function openUsbFixModal(deviceName, vid, pid, mi) {
     const clean = (deviceName || "").trim() || "Your Android Phone / Tablet";
     lastUsbFixDevice = clean;
@@ -1144,6 +1149,7 @@
     $("usbFixModal")?.classList.add("open");
   }
   function closeUsbFixModal() {
+    usbFixAutoShownKeys.add(usbKeyFrom(lastUsbFixVid, lastUsbFixPid, lastUsbFixDevice));
     $("usbFixModal")?.classList.remove("open");
   }
   $("btnUsbFixClose")?.addEventListener("click", closeUsbFixModal);
@@ -1745,13 +1751,18 @@
           const text = String(msg.message || "");
           const isUsbDriverErr = /entity not found|winusb|libusbk|mtp driver|oem\/mtp|aoa handshake failed|cannot open/i.test(text);
           if (isUsbDriverErr && msg.level === "error") {
-            const now = Date.now();
-            if (now - lastUsbFixPopupTs > 8000) {
-              lastUsbFixPopupTs = now;
-              const m = text.match(/([A-Za-z0-9 /+_-]+?\([0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}\))/);
-              const dev = m ? m[1].trim() : "Your Android Phone / Tablet";
-              toast(`${dev} needs a quick 1-time USB setup.`, "info");
-              openUsbFixModal(dev);
+            const vidPid = text.match(/([0-9A-Fa-f]{4}:[0-9A-Fa-f]{4})/);
+            const nameMatch = text.match(/([A-Za-z][A-Za-z0-9 /+_-]{1,36}?\s*\([0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}\))/);
+            const dev = nameMatch ? nameMatch[1].trim() : (vidPid ? `Android Device (${vidPid[1].toUpperCase()})` : "Your Android Phone / Tablet");
+            const key = vidPid ? vidPid[1].toUpperCase() : dev.toUpperCase();
+            const isOpen = $("usbFixModal")?.classList.contains("open");
+            const isWifi = String(appState?.state?.mode || "").toLowerCase().includes("wifi");
+            if (!isOpen && !isWifi && !appState?.state?.streaming && !usbFixAutoShownKeys.has(key)) {
+              usbFixAutoShownKeys.add(key);
+              const [v, p] = vidPid ? vidPid[1].toUpperCase().split(":") : ["", ""];
+              openUsbFixModal(dev, v, p, "");
+            } else if (!usbFixAutoShownKeys.has(key)) {
+              toast(`${dev} needs a 1-time USB driver setup.`, "info");
             }
           } else {
             toast(text, msg.level);
