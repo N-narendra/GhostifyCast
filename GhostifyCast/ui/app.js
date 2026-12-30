@@ -1,4 +1,10 @@
 (() => {
+  // Auto-remove startup opening-hands splash cleanly after animation finishes
+  setTimeout(() => {
+    const sp = document.getElementById("startupSplash");
+    if (sp) sp.classList.add("done");
+  }, 1620);
+
   const $ = (id) => document.getElementById(id);
   const canvas = $("videoCanvas");
   // alpha:false + desynchronized:true bypasses browser compositor queue for minimum latency

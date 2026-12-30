@@ -1,6 +1,6 @@
 {
-  "version": "1.6.21",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.21.exe",
+  "version": "1.6.22",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.22.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Smart live status glow on the CAPTURE pod! Turns Virtual Cam green with edge glow when live, pulsing red when recording, and shows green Virtual Cam icon with a slow red edge glow when BOTH are active."
+  "notes": "Added a sleek opening-hands startup animation! On launch, two stylized glowing hands fan their fingers open and part smoothly to reveal the GhostifyCast logo before fading seamlessly into the studio."
 }

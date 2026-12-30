@@ -1220,3 +1220,90 @@ html.theme-fade * {
 #btnTheme.theme-spin svg {
   animation: themeSpin 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* Opening Hands Startup Splash Animation */
+.startup-splash {
+  position: fixed; inset: 0; z-index: 99999;
+  display: grid; place-items: center;
+  background: var(--bg);
+  pointer-events: auto;
+  animation: splashExit 0.52s cubic-bezier(0.22, 1, 0.36, 1) 1.05s forwards;
+}
+.startup-splash.done { display: none; pointer-events: none; }
+.splash-glow {
+  position: absolute; width: 320px; height: 320px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(10, 132, 255, 0.28), transparent 68%);
+  filter: blur(40px);
+  animation: splashGlowIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.splash-stage {
+  position: relative; width: 280px; height: 180px;
+  display: grid; place-items: center;
+}
+.splash-logo {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  opacity: 0; transform: scale(0.76);
+  animation: splashLogoReveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.26s forwards;
+}
+.splash-logo img {
+  width: 72px; height: 72px; border-radius: 20px;
+  box-shadow: 0 12px 32px rgba(10, 132, 255, 0.32);
+}
+.splash-wordmark {
+  font-size: 22px; font-weight: 800; letter-spacing: -0.03em; color: var(--text);
+}
+.splash-wordmark span { color: var(--accent); }
+.splash-hand {
+  position: absolute; width: 106px; height: 124px;
+  color: var(--accent);
+  filter: drop-shadow(0 0 14px rgba(10, 132, 255, 0.35));
+  transform-origin: 50% 90%;
+}
+.splash-hand-l {
+  animation: handOpenLeft 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+  transform: translateX(-20px) rotate(10deg) scale(0.95);
+}
+.splash-hand-r {
+  animation: handOpenRight 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+  transform: translateX(20px) rotate(-10deg) scale(0.95);
+}
+.splash-hand .f-pinky { transform-origin: 36px 92px; animation: fingerFanL 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.16s forwards; }
+.splash-hand .f-ring { transform-origin: 48px 86px; animation: fingerFanL 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards; }
+.splash-hand .f-idx { transform-origin: 76px 86px; animation: fingerFanR 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards; }
+.splash-hand .f-thumb { transform-origin: 84px 102px; animation: fingerFanR 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards; }
+.splash-hand-r .f-pinky { transform-origin: 84px 92px; animation: fingerFanR 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.16s forwards; }
+.splash-hand-r .f-ring { transform-origin: 72px 86px; animation: fingerFanR 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards; }
+.splash-hand-r .f-idx { transform-origin: 44px 86px; animation: fingerFanL 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards; }
+.splash-hand-r .f-thumb { transform-origin: 36px 102px; animation: fingerFanL 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards; }
+
+@keyframes handOpenLeft {
+  0% { opacity: 0.92; transform: translateX(-20px) rotate(12deg) scale(0.95); }
+  55% { opacity: 1; transform: translateX(-106px) rotate(-18deg) scale(1.04); }
+  100% { opacity: 0; transform: translateX(-142px) rotate(-26deg) scale(1.08); }
+}
+@keyframes handOpenRight {
+  0% { opacity: 0.92; transform: translateX(20px) rotate(-12deg) scale(0.95); }
+  55% { opacity: 1; transform: translateX(106px) rotate(18deg) scale(1.04); }
+  100% { opacity: 0; transform: translateX(142px) rotate(26deg) scale(1.08); }
+}
+@keyframes fingerFanL {
+  0% { transform: rotate(8deg); }
+  100% { transform: rotate(-10deg); }
+}
+@keyframes fingerFanR {
+  0% { transform: rotate(-8deg); }
+  100% { transform: rotate(10deg); }
+}
+@keyframes splashLogoReveal {
+  0% { opacity: 0; transform: scale(0.76) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes splashGlowIn {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0.7; transform: scale(1); }
+}
+@keyframes splashExit {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.05); visibility: hidden; }
+}

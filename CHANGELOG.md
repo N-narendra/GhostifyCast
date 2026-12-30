@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.22] — 2026-12-31
+### Added
+- **Opening-Hands Startup Animation:** Pure SVG/CSS splash entrance where two glowing stylized hands gently cup together, fan their fingers open, and part smoothly to reveal the **GhostifyCast** logo before dissolving into the live workspace (`~1.5s`, respects Light & Dark theme).
+
 ## [1.6.21] — 2026-12-31
 ### Added
 - **Smart Live Status Glow on `CAPTURE` Pod:** Shows live status right on the collapsed pill — **Virtual Cam ON** (`Cam Live`, green icon + green breathing edge glow), **Recording ON** (`Recording`, red icon + red pulsing edge glow), and **BOTH ON** (`Cam + Rec`, green Virtual Cam icon + slow red recording edge glow).

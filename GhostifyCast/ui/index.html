@@ -5,9 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.6.21" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.6.22" />
 </head>
 <body>
+  <!-- Smooth Opening Hands Startup Splash -->
+  <div class="startup-splash" id="startupSplash" aria-hidden="true">
+    <div class="splash-glow"></div>
+    <div class="splash-stage">
+      <div class="splash-logo">
+        <img src="/ui/assets/ghostify-logo.png" alt="GhostifyCast" />
+        <div class="splash-wordmark">Ghostify<span>Cast</span></div>
+      </div>
+      <!-- Left & Right stylized hands with fanning fingers parting open -->
+      <svg class="splash-hand splash-hand-l" viewBox="0 0 120 140" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+        <path class="f-pinky" d="M36 92 C28 74 22 56 20 42" />
+        <path class="f-ring" d="M48 86 C44 62 42 40 42 22" />
+        <path class="f-mid" d="M62 84 C61 56 62 32 64 14" />
+        <path class="f-idx" d="M76 86 C79 62 83 42 88 26" />
+        <path class="f-thumb" d="M84 102 C98 92 108 78 112 66" />
+        <path class="f-palm" d="M34 96 C34 118 48 130 66 130 C84 130 92 114 90 96 C88 86 78 82 62 82 C46 82 34 86 34 96 Z" />
+      </svg>
+      <svg class="splash-hand splash-hand-r" viewBox="0 0 120 140" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+        <path class="f-pinky" d="M84 92 C92 74 98 56 100 42" />
+        <path class="f-ring" d="M72 86 C76 62 78 40 78 22" />
+        <path class="f-mid" d="M58 84 C59 56 58 32 56 14" />
+        <path class="f-idx" d="M44 86 C41 62 37 42 32 26" />
+        <path class="f-thumb" d="M36 102 C22 92 12 78 8 66" />
+        <path class="f-palm" d="M86 96 C86 118 72 130 54 130 C36 130 28 114 30 96 C32 86 42 82 58 82 C74 82 86 86 86 96 Z" />
+      </svg>
+    </div>
+  </div>
   <div class="app-shell">
     <!-- Slim Clean Sidebar -->
     <aside class="sidebar" id="sidebar">
@@ -1131,6 +1158,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.6.21"></script>
+  <script src="/ui/app.js?v=1.6.22"></script>
 </body>
 </html>
