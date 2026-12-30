@@ -1,6 +1,6 @@
 {
-  "version": "1.6.19",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.19.exe",
+  "version": "1.6.20",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.20.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Smart hover-expanding Control Center toolbar! Capture, Audio, and Display stay collapsed as sleek iOS pills, glide open smoothly on hover, highlight hovered options in iOS System Blue, lock open while dragging the volume slider, and gently collapse when the cursor leaves."
+  "notes": "Added a smooth opening animation on the Control Center toolbar: CAPTURE glides in from the left and DISPLAY glides in from the right to meet AUDIO cleanly in the center."
 }

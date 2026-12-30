@@ -195,6 +195,29 @@ html[data-theme="dark"] .beta-badge {
   box-shadow: var(--shadow-sm);
   flex-shrink: 0;
 }
+/* Smart Toolbar Entrance — Capture from left & Display from right meet Audio */
+@keyframes tbMeetLeft {
+  0% { opacity: 0; transform: translateX(-88px) scale(0.94); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes tbMeetRight {
+  0% { opacity: 0; transform: translateX(88px) scale(0.94); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes tbMeetCenter {
+  0% { opacity: 0; transform: scale(0.88); }
+  100% { opacity: 1; transform: scale(1); }
+}
+#smartToolbar .tb-group[aria-label="Capture"] {
+  animation: tbMeetLeft 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+#smartToolbar .tb-group[aria-label="Audio"] {
+  animation: tbMeetCenter 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+}
+#smartToolbar .tb-group[aria-label="Display"] {
+  animation: tbMeetRight 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
 .tb-group {
   display: inline-flex; align-items: center;
   padding: 3px;
