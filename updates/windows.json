@@ -1,6 +1,6 @@
 {
-  "version": "1.6.18",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.18.exe",
+  "version": "1.6.19",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.19.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Removed the Phone App sidebar section for a simpler, cleaner navigation layout."
+  "notes": "Smart hover-expanding Control Center toolbar! Capture, Audio, and Display stay collapsed as sleek iOS pills, glide open smoothly on hover, highlight hovered options in iOS System Blue, lock open while dragging the volume slider, and gently collapse when the cursor leaves."
 }

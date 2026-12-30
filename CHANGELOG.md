@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.19] — 2026-12-31
+### Added
+- **Smart Hover-Expanding Control Center Pods:** **Capture**, **Audio**, and **Display** rest as compact frosted pills and glide open smoothly on hover (`grid-template-columns` spring transition). Hovered options highlight in **iOS System Blue (`#007AFF` / `#0A84FF`)** with white text/icons. Uses a smart `260ms` grace timer and slider drag lock so pods never collapse unexpectedly while adjusting volume or clicking options.
+
 ## [1.6.18] — 2026-12-31
 ### Changed
 - **Removed Phone App Section:** Removed the `Phone App` sidebar item and `#view-apk` page for a cleaner, more focused studio sidebar. Safely guarded `networkInfoList` and `btnOpenApkFolder` references in `app.js`.

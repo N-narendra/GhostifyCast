@@ -388,6 +388,44 @@
     }
   });
 
+  // ---- Smart Hover-Expanding Control Center Pods (no accidental collapse!) ----
+  (() => {
+    const groups = Array.from(document.querySelectorAll("[data-tb-group]"));
+    if (!groups.length) return;
+    let draggingSlider = false;
+    window.addEventListener("pointerup", () => {
+      draggingSlider = false;
+      groups.forEach((g) => {
+        if (!g.matches(":hover")) g._scheduleClose?.();
+      });
+    });
+    groups.forEach((group) => {
+      let closeTimer = null;
+      const open = () => {
+        if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+        groups.forEach((other) => {
+          if (other !== group) other.classList.remove("expanded");
+        });
+        group.classList.add("expanded");
+      };
+      const scheduleClose = () => {
+        if (draggingSlider) return;
+        if (closeTimer) clearTimeout(closeTimer);
+        closeTimer = setTimeout(() => {
+          if (!draggingSlider && !group.matches(":hover")) {
+            group.classList.remove("expanded");
+          }
+        }, 260);
+      };
+      group._scheduleClose = scheduleClose;
+      group.addEventListener("pointerenter", open);
+      group.addEventListener("pointerleave", scheduleClose);
+      group.querySelectorAll("input[type='range']").forEach((sl) => {
+        sl.addEventListener("pointerdown", () => { draggingSlider = true; open(); });
+      });
+    });
+  })();
+
   // ---- Theme (with Liquid Drop Wave Transition) ----
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
