@@ -42,7 +42,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "GhostifyCast-Rust\target\release\ghostifycast.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "GhostifyCast\ui\*"; DestDir: "{app}\ui"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "GhostifyCast\tools\*"; DestDir: "{app}\tools"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "GhostifyCast\tools\*"; DestDir: "{app}\tools"; Excludes: "virtualcam\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "GhostifyCast\tools\virtualcam\*"; DestDir: "{app}\tools\virtualcam"; Flags: ignoreversion onlyifdoesntexist
 Source: "GhostifyCast\Install GhostifyCast Camera.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "GhostifyCast\Uninstall GhostifyCast Camera.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "GhostifyCast-v1.3.7-debug.apk"; DestDir: "{app}"; Flags: ignoreversion
