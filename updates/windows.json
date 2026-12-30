@@ -1,6 +1,6 @@
 {
-  "version": "1.6.20",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.20.exe",
+  "version": "1.6.21",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.21.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Added a smooth opening animation on the Control Center toolbar: CAPTURE glides in from the left and DISPLAY glides in from the right to meet AUDIO cleanly in the center."
+  "notes": "Smart live status glow on the CAPTURE pod! Turns Virtual Cam green with edge glow when live, pulsing red when recording, and shows green Virtual Cam icon with a slow red edge glow when BOTH are active."
 }

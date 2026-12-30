@@ -610,6 +610,32 @@
     }
   });
 
+  let liveRecActive = false;
+  let liveVcamActive = false;
+  function syncCapturePodStatus() {
+    const grp = $("tbCaptureGroup");
+    const icon = $("tbCaptureIcon");
+    const lbl = $("tbCaptureLabel");
+    if (!grp) return;
+    grp.classList.remove("state-vcam", "state-rec", "state-both");
+    if (liveVcamActive && liveRecActive) {
+      grp.classList.add("state-both");
+      if (icon) icon.innerHTML = `<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/>`;
+      if (lbl) lbl.textContent = "Cam + Rec";
+    } else if (liveVcamActive) {
+      grp.classList.add("state-vcam");
+      if (icon) icon.innerHTML = `<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/>`;
+      if (lbl) lbl.textContent = "Cam Live";
+    } else if (liveRecActive) {
+      grp.classList.add("state-rec");
+      if (icon) icon.innerHTML = `<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/>`;
+      if (lbl) lbl.textContent = "Recording";
+    } else {
+      if (icon) icon.innerHTML = `<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>`;
+      if (lbl) lbl.textContent = "Capture";
+    }
+  }
+
   $("btnRecord").addEventListener("click", async () => {
     if (!appState?.state?.streaming && !appState?.state?.recording) {
       openMirrorRequiredModal("Recording");
@@ -621,10 +647,14 @@
     if (res.ok) {
       $("btnRecord").classList.toggle("recording", res.recording);
       $("recordLabel").textContent = res.recording ? "Stop Rec" : "Record";
+      liveRecActive = Boolean(res.recording);
+      syncCapturePodStatus();
       toast(res.recording ? `Recording ${res.file}` : `Saved ${res.file}`);
     } else {
       $("btnRecord").classList.toggle("recording", Boolean(res.recording));
       $("recordLabel").textContent = res.recording ? "Stop Rec" : "Record";
+      liveRecActive = Boolean(res.recording);
+      syncCapturePodStatus();
       toast(res.error || "Recording failed", "error");
     }
   });
@@ -837,6 +867,8 @@
     }
     $("btnRecord").classList.toggle("recording", Boolean(s.recording));
     $("recordLabel").textContent = s.recording ? "Stop Rec" : "Record";
+    liveRecActive = Boolean(s.recording);
+    syncCapturePodStatus();
   }
 
   // ---- Virtual Camera (OBS / Discord / Zoom / Teams) ----
@@ -847,6 +879,8 @@
     const running = Boolean(v.running);
     $("btnVcamToggle").classList.toggle("vcam-live", running);
     $("vcamPillLabel").textContent = running ? "Cam Live" : "Virtual Cam";
+    liveVcamActive = running;
+    syncCapturePodStatus();
     $("btnVcamStartStop").textContent = running ? "Stop Virtual Cam" : "Start Virtual Cam";
     $("btnVcamStartStop").classList.toggle("danger", running);
     $("vcamStatState").textContent = running ? (v.has_signal ? "Live" : "Standby") : "Stopped";

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.6.20" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.6.21" />
 </head>
 <body>
   <div class="app-shell">
@@ -83,10 +83,10 @@
 
       <!-- Smart Hover-Expanding iOS Control Center Dock -->
       <div class="toolbar-strip" id="smartToolbar">
-        <div class="tb-group" data-tb-group aria-label="Capture">
-          <button class="tb-trigger" type="button" tabindex="0">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>
-            <span>Capture</span>
+        <div class="tb-group" id="tbCaptureGroup" data-tb-group aria-label="Capture">
+          <button class="tb-trigger" id="tbCaptureTrigger" type="button" tabindex="0">
+            <svg id="tbCaptureIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>
+            <span id="tbCaptureLabel">Capture</span>
           </button>
           <div class="tb-body">
             <div class="tb-inner">
@@ -1131,6 +1131,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.6.20"></script>
+  <script src="/ui/app.js?v=1.6.21"></script>
 </body>
 </html>

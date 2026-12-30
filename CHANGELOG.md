@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.21] — 2026-12-31
+### Added
+- **Smart Live Status Glow on `CAPTURE` Pod:** Shows live status right on the collapsed pill — **Virtual Cam ON** (`Cam Live`, green icon + green breathing edge glow), **Recording ON** (`Recording`, red icon + red pulsing edge glow), and **BOTH ON** (`Cam + Rec`, green Virtual Cam icon + slow red recording edge glow).
+
 ## [1.6.20] — 2026-12-31
 ### Added
 - **Converging Toolbar Entrance Animation:** When GhostifyCast opens, **CAPTURE** smoothly glides in from the left and **DISPLAY** glides in from the right to meet **AUDIO** at the center (`cubic-bezier(0.22, 1, 0.36, 1)` GPU keyframes).
