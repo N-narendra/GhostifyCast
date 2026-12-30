@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.6.17" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.6.18" />
 </head>
 <body>
   <div class="app-shell">
@@ -38,10 +38,6 @@
         <button class="nav-btn" data-view="drivers" title="USB Drivers">
           <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-3-3m3 3 3-3M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>
           <span class="nav-label">USB Drivers</span>
-        </button>
-        <button class="nav-btn" data-view="apk" title="Phone App">
-          <svg viewBox="0 0 24 24"><rect x="5" y="9" width="14" height="11" rx="3"/><path d="M8 9V7a4 4 0 0 1 8 0v2M9 14h.01M15 14h.01"/></svg>
-          <span class="nav-label">Phone App</span>
         </button>
         <button class="nav-btn" data-view="settings" title="Settings">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -479,33 +475,6 @@
               Never replace composite (<code>usbccgp</code>) or Samsung <code>dg_ssudbus</code> drivers with Zadig.
             </div>
           </details>
-        </section>
-
-        <!-- 6. PHONE APP -->
-        <section class="view" id="view-apk">
-          <div class="panel-header">
-            <div>
-              <h2>Phone App</h2>
-              <p>Install the GhostifyCast APK on Android for USB No-Debug &amp; Wi-Fi casting with auto-updates.</p>
-            </div>
-            <button class="primary-pill" id="btnOpenApkFolder">Open APK Folder</button>
-          </div>
-
-          <div class="grid-2">
-            <div class="panel-card">
-              <h3>Connection Info</h3>
-              <div class="kv-list" id="networkInfoList"></div>
-            </div>
-            <div class="panel-card">
-              <h3>Quick Setup</h3>
-              <div class="kv-list">
-                <div><span>1. Install</span><strong>Install GhostifyCast APK on your phone</strong></div>
-                <div><span>2. USB Cast</span><strong>Plug USB cable → click Start Mirroring → tap Allow</strong></div>
-                <div><span>3. Wi-Fi Cast</span><strong>Same Wi-Fi → tap Start Wi-Fi Cast on phone</strong></div>
-                <div><span>4. Updates</span><strong>Tap Update in the phone app to update over Wi-Fi</strong></div>
-              </div>
-            </div>
-          </div>
         </section>
 
         <!-- 7. SETTINGS -->
@@ -1141,6 +1110,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.6.17"></script>
+  <script src="/ui/app.js?v=1.6.18"></script>
 </body>
 </html>

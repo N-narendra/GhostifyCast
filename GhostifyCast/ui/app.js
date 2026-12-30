@@ -984,7 +984,7 @@
     $("emptyWifiInfo").textContent = `PC IP: ${net.ips.join(", ")} · UDP ${net.discovery_port} · TCP ${net.stream_port}`;
     const primaryIp = net.ips[0] || "127.0.0.1";
     const updateUrl = `http://${primaryIp}:${net.update_port || 53543}/apk/latest`;
-    $("networkInfoList").innerHTML = `
+    if ($("networkInfoList")) $("networkInfoList").innerHTML = `
       <div><span>PC IP Address</span><strong>${net.ips.join(", ")}</strong></div>
       <div><span>Wi-Fi Stream Port (TCP)</span><strong>${net.stream_port}</strong></div>
       <div><span>Auto-Discovery Port (UDP)</span><strong>${net.discovery_port}</strong></div>
@@ -1474,7 +1474,7 @@
   });
   $("btnRefreshCaptures").addEventListener("click", refreshCaptures);
   $("btnOpenCaptures").addEventListener("click", () => api("/api/open_folder", { method: "POST", body: JSON.stringify({ target: "captures" }) }));
-  $("btnOpenApkFolder").addEventListener("click", () => api("/api/open_folder", { method: "POST", body: JSON.stringify({ target: "apk" }) }));
+  $("btnOpenApkFolder")?.addEventListener("click", () => api("/api/open_folder", { method: "POST", body: JSON.stringify({ target: "apk" }) }));
 
   // ---- Settings ----
   $("btnSaveSettings").addEventListener("click", async () => {

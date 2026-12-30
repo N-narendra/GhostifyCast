@@ -1,6 +1,6 @@
 {
-  "version": "1.6.17",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.17.exe",
+  "version": "1.6.18",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.18.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Removed the duplicate custom minimize / maximize / close buttons from the app header for a cleaner native Windows look."
+  "notes": "Removed the Phone App sidebar section for a simpler, cleaner navigation layout."
 }

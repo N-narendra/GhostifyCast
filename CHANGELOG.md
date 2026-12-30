@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.18] — 2026-12-31
+### Changed
+- **Removed Phone App Section:** Removed the `Phone App` sidebar item and `#view-apk` page for a cleaner, more focused studio sidebar. Safely guarded `networkInfoList` and `btnOpenApkFolder` references in `app.js`.
+
 ## [1.6.17] — 2026-12-31
 ### Changed
 - **Removed Duplicate Window Controls:** Removed the extra `—` / `□` / `×` buttons from the top header bar (native Windows title bar already provides them). Added optional chaining on their listeners in `app.js`.
