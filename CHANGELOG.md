@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.16] — 2026-12-31
+### Improved
+- **`Start Mirroring First` Popup for Shot & Record:** Clicking **Shot** or **Record** when no screen mirror is active now shows a friendly in-app popup explaining why, with a direct **`Start Mirroring`** button (stopping an active recording still works normally).
+
 ## [1.6.15] — 2026-12-31
 ### Changed
 - **YouTube Tutorial Button:** Updated the home screen guide pill to **`How to Use This App — Watch on YouTube`** linking directly to `https://youtu.be/oT8HICGATVA`.

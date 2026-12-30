@@ -492,7 +492,32 @@
     rotation = (rotation + 90) % 360;
     canvas.style.transform = `rotate(${rotation}deg)`;
   });
+  function openMirrorRequiredModal(actionLabel) {
+    const msg = $("mirrorReqMsg");
+    if (msg) {
+      msg.textContent = `${actionLabel} only works while screen mirroring is active. Connect your Android phone or tablet over USB or Wi-Fi and click Start Mirroring first.`;
+    }
+    $("mirrorRequiredModal")?.classList.add("open");
+  }
+  function closeMirrorRequiredModal() {
+    $("mirrorRequiredModal")?.classList.remove("open");
+  }
+  $("btnMirrorReqClose")?.addEventListener("click", closeMirrorRequiredModal);
+  $("btnMirrorReqOk")?.addEventListener("click", closeMirrorRequiredModal);
+  $("mirrorRequiredModal")?.addEventListener("click", (e) => {
+    if (e.target === $("mirrorRequiredModal")) closeMirrorRequiredModal();
+  });
+  $("btnMirrorReqStart")?.addEventListener("click", () => {
+    closeMirrorRequiredModal();
+    switchView("mirror");
+    $("btnPrimaryAction")?.click();
+  });
+
   $("btnScreenshot").addEventListener("click", async () => {
+    if (!appState?.state?.streaming) {
+      openMirrorRequiredModal("Screenshot");
+      return;
+    }
     const mode = appState?.state?.mode;
     if (mode === "scrcpy") {
       const res = await api("/api/scrcpy/screenshot", { method: "POST", body: "{}" });
@@ -548,6 +573,10 @@
   });
 
   $("btnRecord").addEventListener("click", async () => {
+    if (!appState?.state?.streaming && !appState?.state?.recording) {
+      openMirrorRequiredModal("Recording");
+      return;
+    }
     const ff = await api("/api/ffmpeg/status");
     if (!ff.installed) { openFfmpegModal(); return; }
     const res = await api("/api/stream/record", { method: "POST", body: JSON.stringify({ action: "toggle" }) });

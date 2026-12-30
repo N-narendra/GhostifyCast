@@ -1,6 +1,6 @@
 {
-  "version": "1.6.15",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.15.exe",
+  "version": "1.6.16",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.16.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Updated the main screen tutorial button to 'How to Use This App — Watch on YouTube' linking directly to https://youtu.be/oT8HICGATVA."
+  "notes": "Screenshot (Shot) and Recording now require an active screen mirror. Clicking either while idle shows a clear 'Start Mirroring First' popup with a 1-click Start Mirroring button."
 }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.6.15" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.6.16" />
 </head>
 <body>
   <div class="app-shell">
@@ -1018,6 +1018,31 @@
     </div>
   </div>
 
+  <!-- Mirror Required Modal (for Shot / Record when idle) -->
+  <div class="modal-backdrop" id="mirrorRequiredModal" style="z-index:1292">
+    <div class="modal" style="width:410px;max-width:94vw">
+      <div class="row-between">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:36px;height:36px;border-radius:10px;background:rgba(255,159,10,0.16);color:#ff9f0a;display:grid;place-items:center;flex-shrink:0">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <div>
+            <h3 style="margin:0">Start Mirroring First</h3>
+            <p class="muted" style="margin:2px 0 0;font-size:12px">No active screen mirror detected.</p>
+          </div>
+        </div>
+        <button class="win-btn" id="btnMirrorReqClose" title="Close">×</button>
+      </div>
+      <p id="mirrorReqMsg" class="muted" style="margin:12px 0 0;font-size:12.5px;line-height:1.55">
+        Connect your Android phone or tablet over USB or Wi-Fi and start mirroring before capturing.
+      </p>
+      <div class="btn-row end mt-sm" style="margin-top:14px;gap:8px">
+        <button class="card-btn" id="btnMirrorReqOk">Got It</button>
+        <button class="primary-pill" id="btnMirrorReqStart">Start Mirroring</button>
+      </div>
+    </div>
+  </div>
+
   <!-- FFmpeg Setup Required Modal -->
   <div class="modal-backdrop" id="ffmpegModal" style="z-index:1290">
     <div class="modal" style="width:420px">
@@ -1121,6 +1146,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.6.15"></script>
+  <script src="/ui/app.js?v=1.6.16"></script>
 </body>
 </html>
