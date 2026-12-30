@@ -1087,3 +1087,24 @@ th { color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(142, 142, 147, 0.35); border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(142, 142, 147, 0.58); }
+
+/* Liquid Drop Wave Theme Transition (View Transitions API) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 9999; }
+html.theme-fade,
+html.theme-fade * {
+  transition: background-color 0.38s ease, color 0.32s ease, border-color 0.32s ease !important;
+}
+@keyframes themeSpin {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(0.86); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+#btnTheme.theme-spin svg {
+  animation: themeSpin 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}

@@ -1,6 +1,6 @@
 {
-  "version": "1.6.13",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.13.exe",
+  "version": "1.6.14",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.14.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Removed the duplicate CONNECT (USB / Wi-Fi / ADB) pod from the top toolbar so Capture, Audio, and Display sit cleanly on one spacious row."
+  "notes": "Added a silky-smooth liquid drop wave transition when switching between Light and Dark mode, expanding cleanly from the theme button via the View Transitions API with a subtle icon spin."
 }

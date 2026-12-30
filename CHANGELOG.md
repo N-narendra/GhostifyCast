@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.14] — 2026-12-31
+### Added
+- **Liquid Drop Wave Theme Transition:** Switching between Light and Dark mode now plays a smooth, GPU-accelerated circular wave expanding from the theme button (`document.startViewTransition` + `clip-path: circle(...)`), paired with a subtle icon spin and a smooth CSS crossfade fallback.
+
 ## [1.6.13] — 2026-12-31
 ### Changed
 - **Cleaner Single-Row Toolbar:** Removed the redundant **Connect (`USB` · `Wi-Fi` · `ADB`)** pod from the top action bar (connection modes remain right on the home screen cards and sidebar), giving **Capture**, **Audio**, and **Display** generous breathing room. Added optional chaining on removed pill selectors in `app.js`.

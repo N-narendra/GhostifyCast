@@ -388,16 +388,60 @@
     }
   });
 
-  // ---- Theme ----
+  // ---- Theme (with Liquid Drop Wave Transition) ----
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
-    $("setTheme").value = theme;
+    if ($("setTheme")) $("setTheme").value = theme;
   }
-  $("btnTheme").addEventListener("click", async () => {
+  async function toggleThemeLiquid(ev) {
     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    applyTheme(next);
+    const btn = $("btnTheme");
+    const rect = btn ? btn.getBoundingClientRect() : null;
+    const x = ev && typeof ev.clientX === "number" && ev.clientX > 0
+      ? ev.clientX
+      : (rect ? rect.left + rect.width / 2 : window.innerWidth - 180);
+    const y = ev && typeof ev.clientY === "number" && ev.clientY > 0
+      ? ev.clientY
+      : (rect ? rect.top + rect.height / 2 : 28);
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    if (btn) {
+      btn.classList.remove("theme-spin");
+      void btn.offsetWidth;
+      btn.classList.add("theme-spin");
+    }
+
+    if (typeof document.startViewTransition === "function") {
+      const transition = document.startViewTransition(() => {
+        applyTheme(next);
+      });
+      transition.ready.then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 620,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          }
+        );
+      }).catch(() => {});
+    } else {
+      document.documentElement.classList.add("theme-fade");
+      applyTheme(next);
+      setTimeout(() => document.documentElement.classList.remove("theme-fade"), 450);
+    }
+
     await api("/api/settings", { method: "POST", body: JSON.stringify({ theme: next }) });
-  });
+  }
+  $("btnTheme").addEventListener("click", toggleThemeLiquid);
 
   // ---- Mode pills ----
   function setModePill(mode) {
