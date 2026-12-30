@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.15] — 2026-12-31
+### Changed
+- **YouTube Tutorial Button:** Updated the home screen guide pill to **`How to Use This App — Watch on YouTube`** linking directly to `https://youtu.be/oT8HICGATVA`.
+
 ## [1.6.14] — 2026-12-31
 ### Added
 - **Liquid Drop Wave Theme Transition:** Switching between Light and Dark mode now plays a smooth, GPU-accelerated circular wave expanding from the theme button (`document.startViewTransition` + `clip-path: circle(...)`), paired with a subtle icon spin and a smooth CSS crossfade fallback.

@@ -610,7 +610,7 @@
     $("btnHowToPlayPause").textContent = "Play";
   }
 
-  if ($("btnOpenHowTo")) {
+  if ($("btnOpenHowTo") && $("btnOpenHowTo").tagName !== "A") {
     $("btnOpenHowTo").addEventListener("click", () => {
       renderHowToScene(0);
       $("howToModal").classList.add("open");
