@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.13] — 2026-12-31
+### Changed
+- **Cleaner Single-Row Toolbar:** Removed the redundant **Connect (`USB` · `Wi-Fi` · `ADB`)** pod from the top action bar (connection modes remain right on the home screen cards and sidebar), giving **Capture**, **Audio**, and **Display** generous breathing room. Added optional chaining on removed pill selectors in `app.js`.
+
 ## [1.6.12] — 2026-12-31
 ### Improved
 - **Categorized iOS Control Center Toolbar:** Grouped the crowded action dock into 4 clean, frosted category pods — **Connect** (`USB` · `Wi-Fi` · `ADB`), **Capture** (`Shot` · `Record` · `Virtual Cam`), **Audio** (`Audio` · slider · `Deafen`), and **Display** (`Stay Awake` · `Rotate` · `Pin` · `FPS` · `Fullscreen`). Added `flex-wrap` and `white-space: nowrap` so `Wi-Fi` and buttons never wrap or collapse.

@@ -402,13 +402,13 @@
   // ---- Mode pills ----
   function setModePill(mode) {
     selectedMode = mode;
-    $("pillAdb").classList.toggle("active", mode === "adb");
-    $("pillAoa").classList.toggle("active", mode === "aoa");
-    $("pillWifi").classList.toggle("active", mode === "wifi_apk");
+    $("pillAdb")?.classList.toggle("active", mode === "adb");
+    $("pillAoa")?.classList.toggle("active", mode === "aoa");
+    $("pillWifi")?.classList.toggle("active", mode === "wifi_apk");
   }
-  $("pillAdb").addEventListener("click", () => { setModePill("adb"); switchView("sources"); });
-  $("pillAoa").addEventListener("click", () => { setModePill("aoa"); switchView("drivers"); });
-  $("pillWifi").addEventListener("click", () => { setModePill("wifi_apk"); switchView("mirror"); });
+  $("pillAdb")?.addEventListener("click", () => { setModePill("adb"); switchView("sources"); });
+  $("pillAoa")?.addEventListener("click", () => { setModePill("aoa"); switchView("drivers"); });
+  $("pillWifi")?.addEventListener("click", () => { setModePill("wifi_apk"); switchView("mirror"); });
 
   // ---- Primary Action ----
   $("btnPrimaryAction").addEventListener("click", async () => {
