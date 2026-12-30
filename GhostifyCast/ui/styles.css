@@ -270,6 +270,26 @@ html[data-theme="dark"] .beta-badge {
 .stage.live #videoCanvas { display: block; }
 .stage.live .empty-state { display: none; }
 
+/* Optional Digital Green FPS Overlay */
+.fps-overlay {
+  display: none;
+  position: absolute; top: 14px; right: 16px; z-index: 8;
+  align-items: baseline; gap: 5px;
+  padding: 5px 11px; border-radius: 10px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 0.5px solid rgba(57, 255, 20, 0.42);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  font-family: "Consolas", "Cascadia Mono", "SF Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  color: #39ff14;
+  text-shadow: 0 0 8px rgba(57, 255, 20, 0.72), 0 0 18px rgba(57, 255, 20, 0.35);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+.fps-overlay span { font-size: 24px; font-weight: 800; line-height: 1; letter-spacing: 0.04em; }
+.fps-overlay small { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; opacity: 0.9; }
+body.show-fps-overlay .stage.live .fps-overlay { display: inline-flex; }
+
 .empty-state {
   position: relative; width: 100%; max-width: 780px;
   padding: 28px 24px; text-align: center;

@@ -1,6 +1,6 @@
 {
-  "version": "1.6.10",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.10.exe",
+  "version": "1.6.11",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.11.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Fixed 'One-Time USB Setup' modal popping up repeatedly every 8 seconds! It now auto-opens at most once per device per session, never re-opens after closing or clicking 'Use Wi-Fi Instead', and never resets while already open. Manual 'Fix Driver' buttons still work anytime."
+  "notes": "Added an optional digital green FPS meter overlay on the mirroring screen! Toggle it anytime with the new FPS button in the toolbar or in Settings → Quality & Audio."
 }

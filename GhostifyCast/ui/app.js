@@ -358,6 +358,21 @@
   $("vcamVolSlider")?.addEventListener("input", (e) => setAudioVolume(e.target.value));
   applyAudioGain();
   let stayAwakeOn = true;
+  let fpsOverlayOn = localStorage.getItem("gc_fps_overlay") === "1";
+  function renderFpsOverlayToggle() {
+    document.body.classList.toggle("show-fps-overlay", fpsOverlayOn);
+    $("btnFpsOverlay")?.classList.toggle("active", fpsOverlayOn);
+    if ($("setFpsOverlay")) $("setFpsOverlay").checked = fpsOverlayOn;
+  }
+  function toggleFpsOverlay(force) {
+    fpsOverlayOn = typeof force === "boolean" ? force : !fpsOverlayOn;
+    localStorage.setItem("gc_fps_overlay", fpsOverlayOn ? "1" : "0");
+    renderFpsOverlayToggle();
+    toast(fpsOverlayOn ? "Digital FPS meter ON" : "Digital FPS meter OFF");
+  }
+  $("btnFpsOverlay")?.addEventListener("click", () => toggleFpsOverlay());
+  $("setFpsOverlay")?.addEventListener("change", (e) => toggleFpsOverlay(Boolean(e.target.checked)));
+  renderFpsOverlayToggle();
   function renderStayAwake(on) {
     stayAwakeOn = Boolean(on);
     $("btnStayAwake").classList.toggle("active", stayAwakeOn);
@@ -669,6 +684,9 @@
       : "Idle";
     $("btnPrimaryAction").textContent = live ? "Stop Mirroring" : "Start Mirroring";
     $("btnPrimaryAction").classList.toggle("danger", live);
+    if ($("fpsOverlayVal")) {
+      $("fpsOverlayVal").textContent = s.streaming ? String(Math.round(Number(s.fps) || 0)) : "0";
+    }
     const dispW = canvas.width > 0 ? canvas.width : s.width;
     const dispH = canvas.height > 0 ? canvas.height : s.height;
     $("statRes").textContent = dispW && dispH ? `${dispW}×${dispH}` : "—";

@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.11] — 2026-12-31
+### Added
+- **Optional Digital Green FPS Meter Overlay:** Displays the live captured device stream FPS in a crisp glowing neon-green digital readout (`#39FF14`) in the top-right corner of the mirroring screen. Toggle anytime with the new **`FPS`** button in the action bar or **`Show digital green FPS meter on screen`** in **Settings → Quality & Audio** (saved across restarts).
+
 ## [1.6.10] — 2026-12-31
 ### Fixed
 - **USB Setup Modal Repeating Popup Loop:** Replaced the 8-second timer throttle with a per-session `VID:PID` guard (`usbFixAutoShownKeys`). The **`One-Time USB Setup`** modal now auto-opens **at most once** per device per session, never resets while already open, never pops up in Wi-Fi mode or while streaming, and stays closed once dismissed (manual **`Fix Driver`** buttons in **USB Drivers** still open it anytime).
