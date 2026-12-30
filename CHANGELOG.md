@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.17] — 2026-12-31
+### Changed
+- **Removed Duplicate Window Controls:** Removed the extra `—` / `□` / `×` buttons from the top header bar (native Windows title bar already provides them). Added optional chaining on their listeners in `app.js`.
+
 ## [1.6.16] — 2026-12-31
 ### Improved
 - **`Start Mirroring First` Popup for Shot & Record:** Clicking **Shot** or **Record** when no screen mirror is active now shows a friendly in-app popup explaining why, with a direct **`Start Mirroring`** button (stopping an active recording still works normally).

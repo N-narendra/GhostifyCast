@@ -187,9 +187,9 @@
 
   // ---- Window Controls (pywebview) ----
   const winApi = () => window.pywebview && window.pywebview.api;
-  $("winMin").addEventListener("click", () => winApi()?.minimize());
-  $("winMax").addEventListener("click", () => winApi()?.toggle_maximize());
-  $("winClose").addEventListener("click", () => winApi()?.close());
+  $("winMin")?.addEventListener("click", () => winApi()?.minimize());
+  $("winMax")?.addEventListener("click", () => winApi()?.toggle_maximize());
+  $("winClose")?.addEventListener("click", () => winApi()?.close());
   $("btnFullscreen").addEventListener("click", () => winApi()?.toggle_fullscreen());
   $("btnPin").addEventListener("click", async () => {
     pinned = !pinned;
