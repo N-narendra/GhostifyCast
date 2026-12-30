@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.12] — 2026-12-31
+### Improved
+- **Categorized iOS Control Center Toolbar:** Grouped the crowded action dock into 4 clean, frosted category pods — **Connect** (`USB` · `Wi-Fi` · `ADB`), **Capture** (`Shot` · `Record` · `Virtual Cam`), **Audio** (`Audio` · slider · `Deafen`), and **Display** (`Stay Awake` · `Rotate` · `Pin` · `FPS` · `Fullscreen`). Added `flex-wrap` and `white-space: nowrap` so `Wi-Fi` and buttons never wrap or collapse.
+
 ## [1.6.11] — 2026-12-31
 ### Added
 - **Optional Digital Green FPS Meter Overlay:** Displays the live captured device stream FPS in a crisp glowing neon-green digital readout (`#39FF14`) in the top-right corner of the mirroring screen. Toggle anytime with the new **`FPS`** button in the action bar or **`Show digital green FPS meter on screen`** in **Settings → Quality & Audio** (saved across restarts).

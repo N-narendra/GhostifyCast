@@ -183,26 +183,48 @@ html[data-theme="dark"] .beta-badge {
 .win-btn:hover { background: var(--surface-subtle); color: var(--text); }
 .win-btn.close:hover { background: #ef4444; color: #fff; }
 
-/* Minimal Action Dock (iOS Segmented Bar) */
+/* Minimal Action Dock (iOS Categorized Control Center Pods) */
 .toolbar-strip {
-  margin: 10px 14px 0; padding: 5px 10px;
-  border: 0.5px solid var(--border); border-radius: 14px;
+  margin: 10px 14px 0; padding: 6px 10px;
+  border: 0.5px solid var(--border); border-radius: 16px;
   background: var(--surface);
   backdrop-filter: saturate(180%) blur(22px);
   -webkit-backdrop-filter: saturate(180%) blur(22px);
-  display: flex; align-items: center; justify-content: center; gap: 5px;
+  display: flex; align-items: center; justify-content: center;
+  flex-wrap: wrap; gap: 8px;
   box-shadow: var(--shadow-sm);
-  flex-shrink: 0; overflow-x: auto;
+  flex-shrink: 0;
+}
+.tb-group {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 6px 3px 9px;
+  border-radius: 12px;
+  background: rgba(118, 118, 128, 0.08);
+  border: 0.5px solid var(--border);
+  flex-shrink: 0;
+}
+.tb-cat {
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--text-muted);
+  margin-right: 4px; white-space: nowrap; flex-shrink: 0;
+  opacity: 0.85;
+}
+.tb-group .vol-control {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  gap: 4px;
 }
 .mode-segment {
-  display: inline-flex; padding: 2px; border-radius: 10px;
+  display: inline-flex; padding: 2px; border-radius: 9px;
   background: var(--surface-subtle); border: none;
-  gap: 1px;
+  gap: 1px; flex-shrink: 0;
 }
 .seg-btn {
-  height: 26px; padding: 0 12px; border: none; border-radius: 8px;
+  height: 25px; padding: 0 11px; border: none; border-radius: 7px;
   background: transparent; color: var(--text-muted);
-  font-size: 12px; font-weight: 600; letter-spacing: -0.01em; cursor: pointer;
+  font-size: 11.5px; font-weight: 600; letter-spacing: -0.01em; cursor: pointer;
+  white-space: nowrap; flex-shrink: 0;
   transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 .seg-btn:hover { color: var(--text); }

@@ -1,6 +1,6 @@
 {
-  "version": "1.6.11",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.11.exe",
+  "version": "1.6.12",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.12.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Added an optional digital green FPS meter overlay on the mirroring screen! Toggle it anytime with the new FPS button in the toolbar or in Settings → Quality & Audio."
+  "notes": "Redesigned the top action toolbar into 4 crisp iOS-style category pods: Connect (USB, Wi-Fi, ADB), Capture (Shot, Record, Virtual Cam), Audio (Mute, Volume, Deafen), and Display (Stay Awake, Rotate, Pin, FPS, Fullscreen). Eliminates button crowding and stops 'Wi-Fi' from wrapping."
 }

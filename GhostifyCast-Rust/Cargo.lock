@@ -461,7 +461,7 @@ dependencies = [
 
 [[package]]
 name = "ghostifycast"
-version = "1.6.11"
+version = "1.6.12"
 dependencies = [
  "axum",
  "base64 0.22.1",
