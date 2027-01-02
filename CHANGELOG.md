@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.26] — 2027-01-03
+### Changed
+- **Setup Wizard Cleanup:** Removed the redundant **`Open Folder`** button from Step 3 Card 1 (**Install the Phone App**), leaving just the direct GitHub APK link and 1-click **`Copy Link`** button.
+
 ## [1.6.25] — 2027-01-03
 ### Improved
 - **Direct APK Download Link & `Copy Link` in Setup Wizard:** Replaced the local `192.168.x.x:53543` LAN URL in Step 3 Card 1 with the direct GitHub APK download link (`GhostifyCast-v1.3.7-debug.apk`), plus a 1-click **`Copy Link`** button with instant `Copied ✓` feedback alongside **`Open Folder`**.

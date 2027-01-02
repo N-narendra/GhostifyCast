@@ -2312,7 +2312,6 @@
     openSetupWizard();
   });
   $("btnWizardRecheck").addEventListener("click", refreshSetupChecks);
-  $("btnWizardOpenApk").addEventListener("click", () => api("/api/open_folder", { method: "POST", body: JSON.stringify({ target: "apk" }) }));
   $("btnRunSetupWizard").addEventListener("click", openSetupWizard);
 
   refreshState().then(() => {

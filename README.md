@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.25.exe"><strong>⬇ Download Windows Installer (Setup v1.6.25)</strong></a>
+  <a href="https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.26.exe"><strong>⬇ Download Windows Installer (Setup v1.6.26)</strong></a>
   &nbsp;&nbsp;•&nbsp;&nbsp;
   <a href="https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.7-debug.apk"><strong>⬇ Download Android APK (v1.3.7)</strong></a>
 </p>

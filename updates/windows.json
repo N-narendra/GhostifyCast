@@ -1,6 +1,6 @@
 {
-  "version": "1.6.25",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.25.exe",
+  "version": "1.6.26",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.26.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Replaced the local LAN IP in Setup Wizard Step 3 with the direct GitHub Android APK download link and a 1-click Copy Link button."
+  "notes": "Removed the redundant Open Folder button from Setup Wizard Step 3 Card 1 so only the direct GitHub APK link and Copy Link button remain."
 }
