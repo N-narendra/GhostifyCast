@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.6.23" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.6.24" />
 </head>
 <body>
   <!-- Smooth Opening Hands Startup Splash -->
@@ -790,27 +790,28 @@
       <div class="wizard-step" data-step="2">
         <div class="wizard-step-head">
           <div>
-            <h3>Quick Tutorial — How to Use</h3>
-            <p>Get streaming in under 30 seconds in 3 easy steps.</p>
+            <h3>Quick Tutorial — How to Use GhostifyCast</h3>
+            <p>Everything you need to cast, record, and stream at 1080p60 in 3 simple steps.</p>
           </div>
+          <a class="card-btn" href="https://youtu.be/oT8HICGATVA" target="_blank" rel="noopener" style="text-decoration:none;flex-shrink:0">▶ Watch on YouTube</a>
         </div>
         <div class="tutorial-grid">
           <div class="tut-card">
             <span class="tut-num">1</span>
             <h4>Install the Phone App</h4>
-            <p>Open this link on your Android phone browser (same Wi-Fi) or grab the APK file:</p>
+            <p>Open this link on your Android phone or tablet (same Wi-Fi) or grab the APK file. Supports Dark Mode &amp; split-screen.</p>
             <div class="tut-chip" id="wizardApkUrl">http://127.0.0.1:53543/</div>
             <button class="card-btn mt-sm" id="btnWizardOpenApk">Open APK Folder</button>
           </div>
           <div class="tut-card">
             <span class="tut-num">2</span>
-            <h4>Connect Your Phone</h4>
-            <p><strong>USB (Best):</strong> Plug in cable → select <strong>USB</strong> → click <strong>Start Mirroring</strong> → tap Allow.<br/><br/><strong>Wi-Fi:</strong> Same Wi-Fi → select <strong>Wi-Fi</strong> → click <strong>Start Mirroring</strong>.</p>
+            <h4>Connect (USB or Wi-Fi)</h4>
+            <p><strong>USB (Best · 20–60 ms Audio):</strong> Plug in data cable (File Transfer) → click <strong>Start USB Cast</strong>. If asked, click <strong>Fix Driver (1 Click)</strong>, then unplug &amp; replug.<br/><br/><strong>Wi-Fi:</strong> Same Wi-Fi → click <strong>Start Mirroring</strong> → tap Allow.</p>
           </div>
           <div class="tut-card">
             <span class="tut-num">3</span>
-            <h4>Stream &amp; Record</h4>
-            <p>Use <strong>Shot</strong>, <strong>Record</strong> (MP4 + audio), <strong>Stay Awake</strong>, and <strong>Virtual Cam</strong> for OBS, Discord, or Zoom. Live phone <strong>Temp</strong> shows at the bottom bar.</p>
+            <h4>Hover Controls &amp; OBS</h4>
+            <p>Hover the top pills to expand:<br/><strong>Capture:</strong> Shot, HW Record &amp; 1080p60 Virtual Cam (glows green/red when live).<br/><strong>Audio:</strong> Volume, Mute &amp; <strong>Deafen</strong> (silences speakers, keeps OBS audio).<br/><strong>Display:</strong> Stay Awake, Rotate, Pin &amp; green <strong>FPS</strong> meter.</p>
           </div>
         </div>
       </div>
@@ -823,8 +824,9 @@
           <p id="wizardSummaryText">Everything is configured and ready. You can re-run this setup wizard anytime from Settings.</p>
           <div class="wizard-pills">
             <span>Local &amp; Private</span>
-            <span>60 FPS Ready</span>
-            <span>Auto-Updates Enabled</span>
+            <span>1080p60 Default</span>
+            <span>1-Click WinUSB</span>
+            <span>Auto-Updates</span>
           </div>
         </div>
       </div>
@@ -1195,6 +1197,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.6.23"></script>
+  <script src="/ui/app.js?v=1.6.24"></script>
 </body>
 </html>

@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.24] — 2027-01-03
+### Improved
+- **Updated Setup Wizard Tutorial (Steps 3 & 4):** Added a direct **`▶ Watch on YouTube`** link, updated **Connect** instructions with **1-Click `Fix Driver`** and **20–60 ms USB audio**, updated **Stream & Record** with the new hover-expanding **Capture / Audio / Display** pods, **Deafen**, and **digital green `FPS` meter**, and updated Step 4 badges (`1080p60 Default`, `1-Click WinUSB`).
+
 ## [1.6.23] — 2027-01-03
 ### Improved
 - **`Fix Driver` 5-Min Timer & Progress Bar:** Clicking **`Fix Driver (1 Click)`** now shows a live **`05:00` countdown timer** and animated progress bar with clear stage labels (`Waiting for Admin popup…`, `Preparing…`, `Installing WinUSB…`). Increased backend `wdi-simple.exe -o` timeout from `30s` → **`300s` (5 minutes)** to match.

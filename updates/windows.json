@@ -1,6 +1,6 @@
 {
-  "version": "1.6.23",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.23.exe",
+  "version": "1.6.24",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.24.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Upgraded Fix Driver (1 Click): shows a live 5-minute countdown timer (05:00 → 00:00) and animated progress bar with stage labels while installing WinUSB, matches the backend timeout to 5 minutes, and pops up a clear 'Driver Fixed! Unplug & Replug USB' modal on completion."
+  "notes": "Updated the Setup Wizard Quick Tutorial (Step 3 & Step 4) with a direct 'Watch on YouTube' button, 1-Click WinUSB instructions, hover-expanding Capture/Audio/Display pod guide, Deafen & FPS meter tips, and 1080p60 Default badge."
 }
