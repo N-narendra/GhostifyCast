@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.6.24" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.6.25" />
 </head>
 <body>
   <!-- Smooth Opening Hands Startup Splash -->
@@ -799,9 +799,12 @@
           <div class="tut-card">
             <span class="tut-num">1</span>
             <h4>Install the Phone App</h4>
-            <p>Open this link on your Android phone or tablet (same Wi-Fi) or grab the APK file. Supports Dark Mode &amp; split-screen.</p>
-            <div class="tut-chip" id="wizardApkUrl">http://127.0.0.1:53543/</div>
-            <button class="card-btn mt-sm" id="btnWizardOpenApk">Open APK Folder</button>
+            <p>Download the GhostifyCast APK directly on your Android phone or tablet (Dark Mode &amp; split-screen ready):</p>
+            <a class="tut-chip" id="wizardApkUrl" href="https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.7-debug.apk" target="_blank" rel="noopener" style="display:block;word-break:break-all;font-size:11px;text-decoration:none">https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.7-debug.apk</a>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+              <button class="primary-pill" id="btnWizardCopyApk" type="button" style="height:30px;padding:0 13px;font-size:12px">Copy Link</button>
+              <button class="card-btn" id="btnWizardOpenApk" type="button" style="height:30px;padding:0 12px;font-size:12px">Open Folder</button>
+            </div>
           </div>
           <div class="tut-card">
             <span class="tut-num">2</span>
@@ -1197,6 +1200,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.6.24"></script>
+  <script src="/ui/app.js?v=1.6.25"></script>
 </body>
 </html>

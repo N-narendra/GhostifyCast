@@ -2139,7 +2139,26 @@
     }
     if (res.hardware) renderHardwareCaps(res.hardware);
     const c = res.checks || {};
-    if (res.apk?.url) $("wizardApkUrl").textContent = res.apk.url;
+    const DIRECT_APK_URL = "https://github.com/N-narendra/GhostifyCast/raw/main/GhostifyCast-v1.3.7-debug.apk";
+    const apkLinkEl = $("wizardApkUrl");
+    if (apkLinkEl) {
+      apkLinkEl.textContent = DIRECT_APK_URL;
+      apkLinkEl.href = DIRECT_APK_URL;
+    }
+    const copyApkBtn = $("btnWizardCopyApk");
+    if (copyApkBtn && !copyApkBtn._bound) {
+      copyApkBtn._bound = true;
+      copyApkBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(DIRECT_APK_URL);
+          copyApkBtn.textContent = "Copied ✓";
+          toast("APK download link copied!");
+          setTimeout(() => { copyApkBtn.textContent = "Copy Link"; }, 1800);
+        } catch {
+          toast("Could not copy link", "error");
+        }
+      });
+    }
     const itemHtml = (title, desc, ok, actionHtml = "") => `
       <div class="setup-item">
         <div class="setup-item-info">

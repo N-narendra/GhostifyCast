@@ -2,6 +2,10 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.25] — 2027-01-03
+### Improved
+- **Direct APK Download Link & `Copy Link` in Setup Wizard:** Replaced the local `192.168.x.x:53543` LAN URL in Step 3 Card 1 with the direct GitHub APK download link (`GhostifyCast-v1.3.7-debug.apk`), plus a 1-click **`Copy Link`** button with instant `Copied ✓` feedback alongside **`Open Folder`**.
+
 ## [1.6.24] — 2027-01-03
 ### Improved
 - **Updated Setup Wizard Tutorial (Steps 3 & 4):** Added a direct **`▶ Watch on YouTube`** link, updated **Connect** instructions with **1-Click `Fix Driver`** and **20–60 ms USB audio**, updated **Stream & Record** with the new hover-expanding **Capture / Audio / Display** pods, **Deafen**, and **digital green `FPS` meter**, and updated Step 4 badges (`1080p60 Default`, `1-Click WinUSB`).
