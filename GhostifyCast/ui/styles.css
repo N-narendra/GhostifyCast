@@ -1307,3 +1307,17 @@ html.theme-fade * {
   0% { opacity: 1; transform: scale(1); }
   100% { opacity: 0; transform: scale(1.05); visibility: hidden; }
 }
+
+/* Fix Driver Progress Bar */
+.usb-fix-track {
+  width: 100%; height: 8px; border-radius: 999px;
+  background: rgba(118, 118, 128, 0.24);
+  overflow: hidden;
+}
+.usb-fix-fill {
+  height: 100%; width: 0%; border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), #64d2ff);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+}
+.usb-fix-fill.ok { background: var(--emerald); }
+.usb-fix-fill.err { background: var(--danger); }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GhostifyCast</title>
   <link rel="icon" type="image/png" href="/ui/assets/ghostify-icon.png" />
-  <link rel="stylesheet" href="/ui/styles.css?v=1.6.22" />
+  <link rel="stylesheet" href="/ui/styles.css?v=1.6.23" />
 </head>
 <body>
   <!-- Smooth Opening Hands Startup Splash -->
@@ -1011,6 +1011,21 @@
         Click <strong>Fix Driver (1 Click)</strong> below and tap <strong>Yes</strong> on the Windows popup. GhostifyCast uses built-in <strong>libwdi</strong> to install Microsoft's official <strong>WinUSB</strong> driver automatically.
       </p>
 
+      <!-- Live 5-Min Timer & Progress Bar while fixing driver -->
+      <div id="usbFixProgressWrap" style="display:none;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(118,118,128,0.12);border:0.5px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:7px">
+          <span id="usbFixStageLabel" style="font-weight:600;color:var(--text)">Installing WinUSB driver…</span>
+          <span id="usbFixTimer" style="font-family:Consolas,monospace;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums">05:00</span>
+        </div>
+        <div class="usb-fix-track">
+          <div class="usb-fix-fill" id="usbFixProgressBar"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:5px">
+          <span>Please wait — do not unplug yet</span>
+          <span id="usbFixPct">0%</span>
+        </div>
+      </div>
+
       <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
         <button class="card-btn" id="btnUsbFixWifi">Use Wi-Fi Instead</button>
         <button class="primary-pill" id="btnUsbFixAuto">Fix Driver (1 Click)</button>
@@ -1027,6 +1042,28 @@
           <p style="margin:6px 0 0"><strong>Undo (restore MTP file transfer):</strong> Open <strong>Device Manager</strong> → right-click device → <strong>Uninstall device</strong> → tick <em>Attempt to remove the driver</em> → replug cable.</p>
         </div>
       </details>
+    </div>
+  </div>
+
+  <!-- Unplug & Replug USB Success Popup -->
+  <div class="modal-backdrop" id="usbReplugModal" style="z-index:1300">
+    <div class="modal" style="width:420px;max-width:94vw;text-align:center">
+      <div style="width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:rgba(48,209,88,0.16);border:1px solid rgba(48,209,88,0.45);color:#30d158;display:grid;place-items:center">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <h3 style="margin:0;font-size:17px">Driver Fixed! Unplug &amp; Replug USB</h3>
+      <p class="muted" style="margin:6px 0 0;font-size:12.5px;line-height:1.55" id="usbReplugSub">
+        Microsoft WinUSB driver was installed cleanly. Follow these 3 quick steps:
+      </p>
+      <div style="margin:14px 0 0;padding:12px 14px;border-radius:12px;background:rgba(118,118,128,0.1);border:0.5px solid var(--border);text-align:left;display:flex;flex-direction:column;gap:8px;font-size:12.5px">
+        <div style="display:flex;gap:9px;align-items:center"><span class="badge ok" style="flex-shrink:0">1</span><span><strong>Unplug</strong> the USB cable from your phone / tablet.</span></div>
+        <div style="display:flex;gap:9px;align-items:center"><span class="badge ok" style="flex-shrink:0">2</span><span>Wait <strong>2 seconds</strong> and <strong>plug it back in</strong>.</span></div>
+        <div style="display:flex;gap:9px;align-items:center"><span class="badge ok" style="flex-shrink:0">3</span><span>Click <strong>Start Mirroring</strong> to cast smoothly!</span></div>
+      </div>
+      <div class="btn-row end mt-sm" style="margin-top:16px;justify-content:center;gap:8px">
+        <button class="card-btn" id="btnUsbReplugClose">Got It</button>
+        <button class="primary-pill" id="btnUsbReplugStart">Done — Start Mirroring</button>
+      </div>
     </div>
   </div>
 
@@ -1158,6 +1195,6 @@
     </div>
   </div>
 
-  <script src="/ui/app.js?v=1.6.22"></script>
+  <script src="/ui/app.js?v=1.6.23"></script>
 </body>
 </html>

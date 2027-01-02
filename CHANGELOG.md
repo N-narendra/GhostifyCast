@@ -2,6 +2,11 @@
 
 All notable changes to **GhostifyCast** (Windows Rust Studio, Setup Installer, and Android Companion APK) are documented in this file.
 
+## [1.6.23] — 2027-01-03
+### Improved
+- **`Fix Driver` 5-Min Timer & Progress Bar:** Clicking **`Fix Driver (1 Click)`** now shows a live **`05:00` countdown timer** and animated progress bar with clear stage labels (`Waiting for Admin popup…`, `Preparing…`, `Installing WinUSB…`). Increased backend `wdi-simple.exe -o` timeout from `30s` → **`300s` (5 minutes)** to match.
+- **`Unplug & Replug USB` Success Popup:** When WinUSB installation succeeds, automatically opens a clear green **`Driver Fixed! Unplug & Replug USB`** popup with 3 simple steps and a **`Done — Start Mirroring`** button.
+
 ## [1.6.22] — 2026-12-31
 ### Added
 - **Opening-Hands Startup Animation:** Pure SVG/CSS splash entrance where two glowing stylized hands gently cup together, fan their fingers open, and part smoothly to reveal the **GhostifyCast** logo before dissolving into the live workspace (`~1.5s`, respects Light & Dark theme).

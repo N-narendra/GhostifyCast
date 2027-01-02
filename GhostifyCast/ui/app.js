@@ -1331,16 +1331,82 @@
     switchView("cast");
     toast("Switched to Wi-Fi Cast — no USB driver needed!");
   });
+  let usbFixTimerId = null;
+  let usbFixEndTs = 0;
+  function stopUsbFixProgress() {
+    if (usbFixTimerId) {
+      clearInterval(usbFixTimerId);
+      usbFixTimerId = null;
+    }
+  }
+  function formatMmSs(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+  function openUsbReplugModal(devName) {
+    if ($("usbReplugSub")) {
+      $("usbReplugSub").textContent = `Microsoft WinUSB driver was installed for ${devName || "your device"}. Follow these 3 quick steps:`;
+    }
+    $("usbReplugModal")?.classList.add("open");
+  }
+  function closeUsbReplugModal() {
+    $("usbReplugModal")?.classList.remove("open");
+  }
+  $("btnUsbReplugClose")?.addEventListener("click", closeUsbReplugModal);
+  $("usbReplugModal")?.addEventListener("click", (e) => {
+    if (e.target === $("usbReplugModal")) closeUsbReplugModal();
+  });
+  $("btnUsbReplugStart")?.addEventListener("click", () => {
+    closeUsbReplugModal();
+    switchView("mirror");
+    $("btnPrimaryAction")?.click();
+  });
+
   $("btnUsbFixAuto")?.addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     if (!lastUsbFixVid || !lastUsbFixPid) {
       return launchZadigHelper(btn);
     }
+    stopUsbFixProgress();
     btn.disabled = true;
     btn.textContent = "Installing…";
+    const wrap = $("usbFixProgressWrap");
+    const bar = $("usbFixProgressBar");
+    const timerEl = $("usbFixTimer");
+    const pctEl = $("usbFixPct");
+    const stageEl = $("usbFixStageLabel");
+    if (wrap) wrap.style.display = "block";
+    if (bar) { bar.className = "usb-fix-fill"; bar.style.width = "10%"; }
+    if (pctEl) pctEl.textContent = "10%";
+    if (stageEl) stageEl.textContent = "Waiting for Windows Admin (Yes) popup…";
     if ($("usbFixStatus")) {
-      $("usbFixStatus").textContent = "Tap Yes on the Windows Admin popup and wait ~3 seconds…";
+      $("usbFixStatus").textContent = "Tap Yes on the Windows Admin popup — this can take up to 5 minutes on some PCs.";
     }
+
+    const totalSec = 300; // 5 minutes
+    const startMs = Date.now();
+    usbFixEndTs = startMs + totalSec * 1000;
+    if (timerEl) timerEl.textContent = "05:00";
+
+    usbFixTimerId = setInterval(() => {
+      const rem = Math.max(0, Math.ceil((usbFixEndTs - Date.now()) / 1000));
+      const elapsedSec = (Date.now() - startMs) / 1000;
+      if (timerEl) timerEl.textContent = formatMmSs(rem);
+      // Smooth asymptotic progress (10% -> 92% while waiting)
+      const pct = Math.min(92, Math.round(10 + 82 * (1 - Math.exp(-elapsedSec / 28))));
+      if (bar) bar.style.width = `${pct}%`;
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (stageEl) {
+        if (elapsedSec < 4) stageEl.textContent = "Waiting for Windows Admin (Yes) popup…";
+        else if (elapsedSec < 12) stageEl.textContent = "Preparing WinUSB driver package…";
+        else if (elapsedSec < 35) stageEl.textContent = "Installing Microsoft WinUSB driver…";
+        else stageEl.textContent = "Still working — Windows is finishing driver setup…";
+      }
+      if (rem <= 0) stopUsbFixProgress();
+    }, 500);
+
     try {
       const res = await api("/api/drivers/auto-install", {
         method: "POST",
@@ -1351,14 +1417,22 @@
           mi: lastUsbFixMi || undefined,
         }),
       });
+      stopUsbFixProgress();
       if (res.ok) {
-        if ($("usbFixStatus")) {
-          $("usbFixStatus").innerHTML = `<strong style="color:#4ade80">Done! WinUSB installed for ${lastUsbFixDevice}.</strong> Unplug &amp; replug your USB cable, then click <strong>Start Mirroring</strong>.`;
-        }
-        toast("WinUSB driver installed! Replug cable & cast.");
+        if (bar) { bar.className = "usb-fix-fill ok"; bar.style.width = "100%"; }
+        if (pctEl) pctEl.textContent = "100%";
+        if (stageEl) stageEl.textContent = "WinUSB installed successfully!";
+        if (timerEl) timerEl.textContent = "Done";
         btn.textContent = "Installed ✓";
-        setTimeout(() => scanDrivers(), 1200);
+        toast("WinUSB driver installed! Unplug & replug USB.");
+        setTimeout(() => {
+          closeUsbFixModal();
+          openUsbReplugModal(lastUsbFixDevice);
+          scanDrivers();
+        }, 700);
       } else {
+        if (bar) { bar.className = "usb-fix-fill err"; }
+        if (stageEl) stageEl.textContent = "Install did not finish";
         if ($("usbFixStatus")) {
           $("usbFixStatus").textContent = res.error || "Could not auto-install driver. Try Open Zadig below.";
         }
@@ -1367,6 +1441,9 @@
         btn.textContent = "Try Again";
       }
     } catch {
+      stopUsbFixProgress();
+      if (bar) bar.className = "usb-fix-fill err";
+      if (stageEl) stageEl.textContent = "Installer error";
       toast("Driver installer error", "error");
       btn.disabled = false;
       btn.textContent = "Fix Driver (1 Click)";

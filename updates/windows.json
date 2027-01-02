@@ -1,6 +1,6 @@
 {
-  "version": "1.6.22",
-  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.22.exe",
+  "version": "1.6.23",
+  "downloadUrl": "https://github.com/N-narendra/GhostifyCast/raw/main/releases/GhostifyCast-Setup-v1.6.23.exe",
   "releaseUrl": "https://github.com/N-narendra/GhostifyCast",
-  "notes": "Added a sleek opening-hands startup animation! On launch, two stylized glowing hands fan their fingers open and part smoothly to reveal the GhostifyCast logo before fading seamlessly into the studio."
+  "notes": "Upgraded Fix Driver (1 Click): shows a live 5-minute countdown timer (05:00 → 00:00) and animated progress bar with stage labels while installing WinUSB, matches the backend timeout to 5 minutes, and pops up a clear 'Driver Fixed! Unplug & Replug USB' modal on completion."
 }
